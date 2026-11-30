@@ -17,8 +17,6 @@ Analytics stays off in local and Preview builds. The Production deploy script se
 
 If OpenNext deployment stops during remote KV cache pre-population with Cloudflare error 10048 (daily free bulk-write limit), use `npm run deploy:cloudflare:direct`. It builds with the same Production-only GTM flags and uploads the Worker and static assets directly with Wrangler, skipping cache pre-population. Afterward, verify the live routes and allow runtime requests to warm the cache; use the regular deploy command again after the KV quota resets.
 
-If OpenNext deployment stops during remote KV cache pre-population with Cloudflare error 10048 (daily free bulk-write limit), use `npm run deploy:cloudflare:direct`. It builds with the same Production-only GTM flags and uploads the Worker and static assets directly with Wrangler, skipping cache pre-population. Afterward, verify the live routes and allow runtime requests to warm the cache; use the regular deploy command again after the KV quota resets.
-
 ## First deployment
 
 1. Sign in to a Cloudflare account with Workers Free enabled.
