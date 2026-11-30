@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import Script from "next/script";
 import { AmplitudeAnalytics } from "@/components/amplitude-analytics";
+import { ArticleNavigationBridge } from "@/components/article-navigation-bridge";
 import { DeferredGoogleTagManager } from "@/components/deferred-google-tag-manager";
 import { PageFooter } from "@/components/page-footer";
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "./seo";
@@ -26,6 +27,7 @@ const GTM_CONTAINER_ID = "GTM-P2HHB9CG";
 const GOOGLE_SITE_VERIFICATION = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
 const NAVER_SITE_VERIFICATION = "e9c96b3b65c94140f2c0ddeddf0d3ca3dee8a5b5";
 const ANALYTICS_ENABLED = process.env.NEXT_PUBLIC_ANALYTICS_ENABLED === "true";
+const GTM_ENABLED = ANALYTICS_ENABLED || process.env.NEXT_PUBLIC_GTM_ENABLED === "true";
 
 const freesentation = localFont({
   variable: "--font-freesentation",
@@ -142,7 +144,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko" data-seed-color-mode="light" className={freesentation.variable}>
-      {ANALYTICS_ENABLED && (
+      {GTM_ENABLED && (
         <Script id="gtm-init" strategy="beforeInteractive">
           {`(function(w,l){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});})(window,'dataLayer');`}
         </Script>
@@ -228,10 +230,12 @@ export default function RootLayout({
               event.preventDefault();
               window.__techgotganPendingArticlePath = url.pathname;
               const sourceUrl = anchor.getAttribute("data-article-source-url");
+              window.__techgotganPendingArticleTitle = anchor.querySelector("h3")?.textContent?.trim() || anchor.textContent?.trim() || "기사";
               if (sourceUrl) {
                 window.__techgotganPendingArticleSourceUrl = sourceUrl;
                 try { sessionStorage.setItem("techgotgan-article-source:" + url.pathname.split("/").pop(), sourceUrl); } catch {}
               }
+              window.dispatchEvent(new Event("techgotgan:article-navigation-pending"));
             }, true);
           })();`}
         </Script>
@@ -249,11 +253,12 @@ export default function RootLayout({
             />
           </noscript>
         )}
-        {ANALYTICS_ENABLED && <DeferredGoogleTagManager gtmId={GTM_CONTAINER_ID} />}
+        {GTM_ENABLED && <DeferredGoogleTagManager gtmId={GTM_CONTAINER_ID} />}
         <div className="app-shell">
           {children}
           <PageFooter />
         </div>
+        <ArticleNavigationBridge />
         {modal}
       </body>
     </html>

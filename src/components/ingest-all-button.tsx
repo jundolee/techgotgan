@@ -18,7 +18,12 @@ export interface IngestAllSource {
 export function IngestAllButton({ sources }: { sources: IngestAllSource[] }) {
   const [isPending, startTransition] = useTransition();
   const [progress, setProgress] = useState<{ done: number; total: number; current: string } | null>(null);
-  const [result, setResult] = useState<{ succeeded: number; failed: number; inserted: number } | null>(null);
+  const [result, setResult] = useState<{
+    succeeded: number;
+    failed: number;
+    inserted: number;
+    failedSources: string[];
+  } | null>(null);
 
   const handleClick = () => {
     setResult(null);
@@ -27,26 +32,40 @@ export function IngestAllButton({ sources }: { sources: IngestAllSource[] }) {
       let succeeded = 0;
       let failed = 0;
       let inserted = 0;
+      const failedSources: string[] = [];
 
       for (let i = 0; i < sources.length; i++) {
         const source = sources[i];
         setProgress({ done: i, total, current: source.label });
 
-        const formData = new FormData();
-        formData.set("id", source.id);
-        const res = await ingestSourceNowAction({ ok: true, message: "" }, formData);
-        if (res.ok) {
-          succeeded += 1;
-          inserted += res.inserted ?? 0;
-        } else {
+        try {
+          const formData = new FormData();
+          formData.set("id", source.id);
+          const res = await ingestSourceNowAction({ ok: true, message: "" }, formData);
+          if (res.ok) {
+            succeeded += 1;
+            inserted += res.inserted ?? 0;
+          } else {
+            failed += 1;
+            failedSources.push(source.label);
+          }
+        } catch {
+          // A rejected Server Action (for example, a transient network failure) must not
+          // stop the remaining source requests in this sequential collection run.
           failed += 1;
+          failedSources.push(source.label);
+          console.error("전체 수집 요청이 실패했습니다.", source.id);
         }
       }
 
-      setResult({ succeeded, failed, inserted });
+      setResult({ succeeded, failed, inserted, failedSources });
       setProgress(null);
     });
   };
+
+  const failedLabelSummary = result?.failedSources.length
+    ? `${result.failedSources.slice(0, 3).join(", ")}${result.failedSources.length > 3 ? ` 외 ${result.failedSources.length - 3}개` : ""}`
+    : "";
 
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
@@ -67,13 +86,16 @@ export function IngestAllButton({ sources }: { sources: IngestAllSource[] }) {
       )}
       {!progress && result && (
         <span
+          role="status"
+          aria-live="polite"
+          title={result.failedSources.join(" · ") || undefined}
           style={{
             fontSize: 12,
             color: result.failed > 0 ? "var(--seed-color-fg-critical)" : "var(--seed-color-fg-neutral-muted)",
           }}
         >
           {result.failed > 0
-            ? `${result.succeeded}개 성공, ${result.failed}개 실패, 새 글 ${result.inserted}개`
+            ? `${result.succeeded}개 성공, ${result.failed}개 실패, 새 글 ${result.inserted}개 · 실패: ${failedLabelSummary}`
             : `${result.succeeded}개 성공, 새 글 ${result.inserted}개`}
         </span>
       )}
