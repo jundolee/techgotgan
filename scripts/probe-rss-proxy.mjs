@@ -1,6 +1,7 @@
 const targets = [
   "https://blog.rapportlabs.kr/rss",
   "https://techblog.woowahan.com/feed/",
+  "https://blog.bespinglobal.com/feed/",
 ];
 
 const proxyBase = process.env.RSS_PROXY_URL?.trim();

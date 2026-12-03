@@ -110,9 +110,11 @@ async function processClaimedJob(client: ServiceClient, job: ClaimedJob): Promis
     });
     return "ready";
   } catch (cause) {
-    const errorCode = cause instanceof Error && /^[a-z0-9_]{1,48}$/i.test(cause.message)
-      ? cause.message
-      : "worker_error";
+    const errorCode = cause instanceof Error && cause.name === "TimeoutError"
+      ? "summary_timeout"
+      : cause instanceof Error && /^[a-z0-9_]{1,48}$/i.test(cause.message)
+        ? cause.message
+        : "worker_error";
     const retry = job.attempt_count < 3;
     try {
       await updateJob(client, job, {

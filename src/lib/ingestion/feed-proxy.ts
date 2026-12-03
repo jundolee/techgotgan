@@ -7,6 +7,7 @@ import { INGESTION_USER_AGENT, RSS_PROXY_USER_AGENT } from "./user-agent";
 const BLOCKED_DOMAINS = [
   "techblog.woowahan.com",
   "blog.rapportlabs.kr",
+  "blog.bespinglobal.com",
   "medium.com",
   "techblog.uplus.co.kr",
   "techblog.gccompany.co.kr",
