@@ -6,6 +6,7 @@ export const LEGACY_ARTICLE_SUMMARY_PROMPT_VERSION = "2026-10-21-full-article-v1
 export const EARLIEST_ARTICLE_SUMMARY_PROMPT_VERSION = "2026-10-20-excerpt-v2";
 export const ARTICLE_SUMMARY_MAX_INPUT_CHARS = 40_000;
 export const ARTICLE_SUMMARY_MIN_INPUT_CHARS = 200;
+const ARTICLE_SUMMARY_REQUEST_TIMEOUT_MS = 30_000;
 
 export interface ArticleSummaryContent {
   lead: string;
@@ -92,7 +93,7 @@ export async function generateArticleSummary(
         (scope === "partial" ? "본문 일부만 추출됐을 수 있으므로 확인 가능한 내용만 작성한다." : ""),
       input: `제목: ${safeTitle}\n\n${scope === "partial" ? "원문에서 추출한 본문 일부" : "원문에서 추출한 본문"}:\n${sourceText}`,
     }),
-    signal: AbortSignal.timeout(12_000),
+    signal: AbortSignal.timeout(ARTICLE_SUMMARY_REQUEST_TIMEOUT_MS),
   });
 
   if (!response.ok) {
