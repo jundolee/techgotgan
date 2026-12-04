@@ -43,10 +43,10 @@
   "images": {
     "binding": "IMAGES"
   },
-  "kv_namespaces": [
+  "r2_buckets": [
     {
-      "binding": "NEXT_INC_CACHE_KV",
-      "id": "ab1478da05d74baea725848539b40d95"
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "techgotgan-opennext-cache"
     }
   ],
   "vars": {
