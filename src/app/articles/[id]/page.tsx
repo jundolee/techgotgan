@@ -75,7 +75,10 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   const article = await getArticle(id);
   if (!article) return { robots: { index: false, follow: false } };
   const indexable = isIndexableArticle(article);
-  const description = article.excerpt?.slice(0, 160) ?? `원문 발행처에서 확인할 수 있는 글입니다. ${SITE_NAME}`;
+  const summaryDescription = [article.summary?.lead, ...(article.summary?.keyPoints ?? [])]
+    .find((value) => typeof value === "string" && value.trim().length > 0)
+    ?.trim();
+  const description = (summaryDescription ?? article.excerpt?.trim() ?? `원문 발행처에서 확인할 수 있는 글입니다. ${SITE_NAME}`).slice(0, 160);
   const url = `${SITE_URL}/articles/${encodeURIComponent(article.id)}`;
   return {
     title: article.title,
@@ -109,6 +112,24 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const articleSummaryText = article.summary
     ? `${article.summary.lead} ${article.summary.keyPoints.join(" ")}`
     : "";
+  const articleJsonLd = articleSummaryText.trim()
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        headline: article.title,
+        description: [article.summary?.lead, ...(article.summary?.keyPoints ?? [])]
+          .find((value) => typeof value === "string" && value.trim().length > 0)
+          ?.trim(),
+        url: `${SITE_URL}/articles/${encodeURIComponent(article.id)}`,
+        mainEntityOfPage: `${SITE_URL}/articles/${encodeURIComponent(article.id)}`,
+        inLanguage: "ko-KR",
+        articleBody: articleSummaryText.trim(),
+        author: { "@type": "Organization", "@id": `${SITE_URL}/#organization` },
+        publisher: { "@id": `${SITE_URL}/#organization` },
+        isBasedOn: { "@type": "CreativeWork", name: article.title, url: article.url },
+        citation: article.url,
+      }
+    : null;
   const [related, relatedTechnologies] = await Promise.all([
     initialRelated.length > 0
       ? Promise.resolve(initialRelated)
@@ -118,6 +139,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
   return (
     <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 0 56px" }}>
+      {articleJsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd).replace(/</g, "\\u003c") }}
+        />
+      )}
       <ArticleReadTracker articleId={article.id} />
       <Link href="/" style={{ color: "inherit", textDecoration: "none" }}>← {SITE_NAME} 목록으로</Link>
       <Text as="p" textStyle="t2Medium" color="var(--seed-color-fg-neutral-muted)" style={{ marginTop: 28 }}>
