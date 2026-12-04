@@ -119,8 +119,16 @@ try {
   preview.stderr.on("data", rememberLog);
   await waitForServer();
 
-  for (const path of ["/", "/blogs", "/digest", "/topics", "/feed.xml"]) {
-    await assertPage(path, path === "/feed.xml" ? "application/rss+xml" : "text/html");
+  for (const [path, contentType] of [
+    ["/", "text/html"],
+    ["/blogs", "text/html"],
+    ["/digest", "text/html"],
+    ["/topics", "text/html"],
+    ["/technologies", "text/html"],
+    ["/sitemap.xml", "application/xml"],
+    ["/feed.xml", "application/rss+xml"],
+  ]) {
+    await assertPage(path, contentType);
     console.log(JSON.stringify({ check: "page", path, status: 200 }));
   }
 
@@ -200,6 +208,30 @@ try {
     throw new Error(`article detail failed its response check (HTTP ${detail.response.status})`);
   }
   console.log(JSON.stringify({ check: "article-detail", status: detail.response.status }));
+
+  const citedArticle = await assertPage(
+    "/articles/43c7f621-aabc-4a62-a321-f986464e544a",
+    "text/html",
+  );
+  const citedArticleHtml = await citedArticle.text();
+  const metaDescription = citedArticleHtml.match(/<meta name="description" content="([^"]*)"/)?.[1];
+  const articleSchemas = [...citedArticleHtml.matchAll(
+    /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g,
+  )].flatMap((match) => {
+    try {
+      const parsed = JSON.parse(match[1]);
+      return parsed?.["@type"] === "Article" ? [parsed] : [];
+    } catch {
+      return [];
+    }
+  });
+  const articleSchema = articleSchemas[0];
+  if (!articleSchema || !metaDescription || articleSchema.description !== metaDescription ||
+    articleSchema.citation !== "https://corp.banksalad.com/blog/tech/banksalad-ax-workflow-automation/" ||
+    !articleSchema.articleBody) {
+    throw new Error("Article metadata, visible summary, and source citation are inconsistent");
+  }
+  console.log(JSON.stringify({ check: "article-answer-metadata", status: citedArticle.status }));
 } catch (error) {
   const message = error instanceof Error ? error.message : "Cloudflare preview smoke check failed";
   console.error(message);
