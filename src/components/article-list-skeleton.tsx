@@ -5,11 +5,9 @@ const ROW_COUNT = 6;
 /** Keep the loading controls in the same rows and columns as the live feed. */
 export function ArticleListControlsSkeleton({
   filterControl,
-  categoryControl,
   bulkControl,
 }: {
   filterControl?: ReactNode;
-  categoryControl?: ReactNode;
   bulkControl?: ReactNode;
 } = {}) {
   return (
@@ -22,26 +20,20 @@ export function ArticleListControlsSkeleton({
             ))}
           </div>
         )}
-        {categoryControl ?? (
-          <div className="article-topic-controls article-list-skeleton-topics" aria-hidden="true">
-            {[58, 64, 54, 60, 58].map((width, index) => (
-              <span key={index} className="skeleton" style={{ width, height: 30, borderRadius: 16 }} />
-            ))}
-          </div>
-        )}
         <div className="article-search-shell" aria-hidden="true">
-          <span className="skeleton" style={{ width: 40, height: 40, borderRadius: 8 }} />
+          <span className="skeleton" style={{ width: 38, height: 38, borderRadius: 999 }} />
         </div>
       </div>
 
       {bulkControl ?? (
         <div className="article-bulk-actions article-list-skeleton-bulk-actions" aria-hidden="true">
           <div className="article-list-preferences article-list-skeleton-preferences">
-            <span className="skeleton" style={{ width: 106, height: 44, borderRadius: 8 }} />
-            <span className="skeleton article-list-skeleton-source" style={{ width: 142, height: 44, borderRadius: 8 }} />
-            <span className="skeleton" style={{ width: 68, height: 44, borderRadius: 8 }} />
+            <span className="skeleton" style={{ width: 72, height: 36, borderRadius: 9 }} />
+            <span className="skeleton article-list-skeleton-source" style={{ width: 108, height: 36, borderRadius: 9 }} />
+            <span className="skeleton" style={{ width: 92, height: 36, borderRadius: 9 }} />
+            <span className="skeleton" style={{ width: 66, height: 36, borderRadius: 9 }} />
           </div>
-          <span className="skeleton article-list-skeleton-read-all" style={{ width: 80, height: 44, borderRadius: 8 }} />
+          <span className="skeleton article-list-skeleton-read-all" style={{ width: 72, height: 36, borderRadius: 9 }} />
         </div>
       )}
     </>

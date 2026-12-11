@@ -65,7 +65,17 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     : await getRelatedArticles(article.id, article.category, article.tags);
 
   return (
-    <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 0 56px" }}>
+    <main
+      style={{
+        maxWidth: 920,
+        margin: "0 auto",
+        padding: "28px clamp(18px, 3vw, 40px) 48px",
+        background: "var(--nb-surface, #fff)",
+        border: "var(--nb-border, 1px solid rgba(17, 18, 20, 0.2))",
+        borderRadius: "var(--nb-radius-md, 16px)",
+        boxShadow: "var(--nb-ledge-md, 0 3px 0 rgba(17, 18, 20, 0.14))",
+      }}
+    >
       <Link href="/" style={{ color: "inherit", textDecoration: "none" }}>← {SITE_NAME} 목록으로</Link>
       <Text as="p" textStyle="t2Medium" color="var(--seed-color-fg-neutral-muted)" style={{ marginTop: 28 }}>
         {article.sourceTitle ?? "출처 미상"}{article.publishedAt ? ` · ${new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(article.publishedAt))}` : ""}

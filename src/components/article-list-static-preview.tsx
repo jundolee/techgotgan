@@ -55,39 +55,6 @@ function StaticFilterLinks({
   );
 }
 
-function StaticCategoryLinks({
-  filter,
-  sourceId,
-  selectedCategory,
-  pageSize,
-}: {
-  filter: ArticleFilter;
-  sourceId: string;
-  selectedCategory: CategoryId;
-  pageSize: ArticlePageSize;
-}) {
-  return (
-    <div className="article-topic-controls">
-      <div className="category-filter-scroll-shell">
-        <nav className="category-filter-scroll" aria-label="글 주제" tabIndex={0}>
-          <div className="category-filter-scroll-content">
-            {CATEGORIES.map((category) => (
-              <a
-                key={category.id}
-                href={browseHref(filter, sourceId, category.id, pageSize)}
-                className="article-static-category-chip"
-                aria-current={selectedCategory === category.id ? "page" : undefined}
-              >
-                {category.label}
-              </a>
-            ))}
-          </div>
-        </nav>
-      </div>
-    </div>
-  );
-}
-
 function StaticBulkControls({
   filter,
   sourceId,
@@ -105,6 +72,7 @@ function StaticBulkControls({
 }) {
   const selectedSource = sources.find((source) => source.id === sourceId);
   const sourceLabel = sourceId === "all" ? "전체 블로그" : selectedSource?.label ?? "블로그 선택";
+  const categoryLabel = category === "all" ? "전체 주제" : getCategoryMeta(category).label;
 
   return (
     <div className="article-bulk-actions article-static-bulk-actions">
@@ -135,6 +103,27 @@ function StaticBulkControls({
                 aria-current={sourceId === source.id ? "page" : undefined}
               >
                 {source.label}
+              </a>
+            ))}
+          </div>
+        </details>
+
+        <details className="article-static-category-filter" data-deferred-feed-control>
+          <summary
+            className={`article-static-category-trigger${category !== "all" ? " is-filtered" : ""}`}
+            aria-label="글 주제 선택"
+          >
+            <span>{categoryLabel}</span>
+            <span aria-hidden="true">⌄</span>
+          </summary>
+          <div className="article-static-category-menu">
+            {CATEGORIES.map((item) => (
+              <a
+                key={item.id}
+                href={browseHref(filter, sourceId, item.id, pageSize)}
+                aria-current={category === item.id ? "page" : undefined}
+              >
+                {item.id === "all" ? "전체 주제" : item.label}
               </a>
             ))}
           </div>
@@ -199,7 +188,6 @@ export function ArticleListStaticPreview({
     <div>
       <ArticleListControlsSkeleton
         filterControl={<StaticFilterLinks filter={initialFilter} sourceId={initialSourceId} category={initialCategory} pageSize={initialPageSize} />}
-        categoryControl={<StaticCategoryLinks filter={initialFilter} sourceId={initialSourceId} selectedCategory={initialCategory} pageSize={initialPageSize} />}
         bulkControl={
           <StaticBulkControls
             filter={initialFilter}
@@ -219,8 +207,8 @@ export function ArticleListStaticPreview({
               article={article}
               priority={index === 0 && !deferFirstThumbnail}
               thumbnailSizes={initialView === "list"
-                ? "(max-width: 640px) 88px, 120px"
-                : "(max-width: 420px) calc(100vw - 58px), (max-width: 640px) calc((100vw - 96px) / 2), calc((min(100vw, 720px) - 174px) / 3)"}
+                ? "(max-width: 640px) 88px, 144px"
+                : "(max-width: 420px) calc(100vw - 58px), (max-width: 640px) calc((100vw - 96px) / 2), 360px"}
             />
           ))}
         </ul>
