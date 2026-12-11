@@ -95,9 +95,12 @@ export function DeferredArticleList({ deferFirstThumbnail, children, ...props }:
     // Start the deferred feed immediately instead of waiting for the idle callback below.
     const capturedPath = window.__techgotganPendingArticlePath;
     const capturedLink = capturedPath ? getPendingArticleLink(capturedPath) : null;
+    const hasEmptyStaticPreview = Boolean(document.querySelector('[data-static-preview-empty="true"]'));
     if (capturedPath && capturedLink) {
       const title = getPendingArticleTitle(capturedLink);
       pendingIndicatorTimer = window.setTimeout(() => setPendingArticleOpen({ title }), 0);
+      loadFeed();
+    } else if (hasEmptyStaticPreview) {
       loadFeed();
     }
 
