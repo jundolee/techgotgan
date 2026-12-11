@@ -40,35 +40,41 @@ export function ArticleListControlsSkeleton({
   );
 }
 
+export function ArticleListCardsSkeleton({ view = "card" }: { view?: "list" | "card" }) {
+  return (
+    <ul className={`article-card-grid article-list-skeleton-grid${view === "list" ? " is-list-view" : ""}`} aria-hidden="true">
+      {Array.from({ length: ROW_COUNT }, (_, index) => (
+        <li key={index} className="article-row-item article-list-skeleton-item">
+          <div className="article-row-content">
+            <div className="article-row-meta">
+              <span className="skeleton" style={{ width: 112, height: 24, borderRadius: 6 }} />
+              <span className="skeleton article-list-skeleton-category" style={{ width: 58, height: 24, borderRadius: 6 }} />
+              <span className="skeleton article-list-skeleton-action" style={{ width: 32, height: 32, borderRadius: 6 }} />
+            </div>
+            <div className="article-row-main has-thumbnail">
+              <div className="article-row-copy article-list-skeleton-copy">
+                <span className="skeleton" style={{ width: "92%", height: 20 }} />
+                <span className="skeleton article-list-skeleton-title-line" style={{ width: "68%", height: 20 }} />
+                <span className="skeleton article-list-skeleton-excerpt" style={{ width: "88%", height: 14 }} />
+                <span className="skeleton article-list-skeleton-excerpt" style={{ width: "62%", height: 14 }} />
+                <span className="skeleton article-list-skeleton-date" style={{ width: 76, height: 12 }} />
+              </div>
+              <div className="article-row-thumb article-list-skeleton-thumb">
+                <div className="article-row-thumb-aspect skeleton" />
+              </div>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ArticleListSkeleton({ view = "card" }: { view?: "list" | "card" }) {
   return (
     <div aria-busy="true" aria-label="글 목록을 불러오는 중">
       <ArticleListControlsSkeleton />
-      <ul className={`article-card-grid article-list-skeleton-grid${view === "list" ? " is-list-view" : ""}`} aria-hidden="true">
-        {Array.from({ length: ROW_COUNT }, (_, index) => (
-          <li key={index} className="article-row-item article-list-skeleton-item">
-            <div className="article-row-content">
-              <div className="article-row-meta">
-                <span className="skeleton" style={{ width: 112, height: 24, borderRadius: 6 }} />
-                <span className="skeleton article-list-skeleton-category" style={{ width: 58, height: 24, borderRadius: 6 }} />
-                <span className="skeleton article-list-skeleton-action" style={{ width: 32, height: 32, borderRadius: 6 }} />
-              </div>
-              <div className="article-row-main has-thumbnail">
-                <div className="article-row-copy article-list-skeleton-copy">
-                  <span className="skeleton" style={{ width: "92%", height: 20 }} />
-                  <span className="skeleton article-list-skeleton-title-line" style={{ width: "68%", height: 20 }} />
-                  <span className="skeleton article-list-skeleton-excerpt" style={{ width: "88%", height: 14 }} />
-                  <span className="skeleton article-list-skeleton-excerpt" style={{ width: "62%", height: 14 }} />
-                  <span className="skeleton article-list-skeleton-date" style={{ width: 76, height: 12 }} />
-                </div>
-                <div className="article-row-thumb article-list-skeleton-thumb">
-                  <div className="article-row-thumb-aspect skeleton" />
-                </div>
-              </div>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <ArticleListCardsSkeleton view={view} />
     </div>
   );
 }

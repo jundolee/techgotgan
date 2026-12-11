@@ -10,6 +10,7 @@ import { ExpandableSearch } from "./expandable-search";
 import { ReadAllControls } from "./read-all-controls";
 import { ScrollToTopButton } from "./scroll-to-top-button";
 import { PaginationControls } from "./pagination-controls";
+import { ArticleListCardsSkeleton } from "./article-list-skeleton";
 import { trackArticleSearchCompleted } from "@/lib/analytics";
 import { loadArticlesAction } from "@/app/articles/actions";
 import type { ArticleFilter, ArticleListItem } from "@/lib/data/articles";
@@ -358,6 +359,119 @@ export function ArticleList({
     runSearch(query);
   }
 
+  function handleResetFilters() {
+    if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    requestSeqRef.current += 1;
+    setQuery("");
+    setSearchResults(null);
+    setShortQuerySubmitted(false);
+    setSearchExpanded(false);
+    setFilter("all");
+    setSourceId("all");
+    setCategory("all");
+    setPage(1);
+    updateUrl("all", "all", "all");
+  }
+
+  const hasSubFilter = sourceId !== "all" || category !== "all";
+  const emptyState = (() => {
+    if (query.trim()) {
+      return {
+        tone: "neutral" as const,
+        icon: "⌕",
+        title: baseArticles.length === 0 ? "검색 결과가 없어요" : "현재 필터에 맞는 검색 결과가 없어요",
+        description:
+          baseArticles.length === 0
+            ? "다른 키워드나 기술 이름으로 다시 검색해 보세요."
+            : "상태 탭이나 블로그·주제 필터를 초기화하면 더 많은 결과를 볼 수 있어요.",
+        actionLabel: "검색·필터 초기화",
+        actionKind: "reset_all" as const,
+      };
+    }
+
+    if (hasSubFilter) {
+      return {
+        tone: "neutral" as const,
+        icon: "◫",
+        title: "선택한 조건에 맞는 글이 없어요",
+        description: "블로그나 주제 필터를 초기화하면 전체 글 목록을 볼 수 있어요.",
+        actionLabel: "필터 초기화",
+        actionKind: "reset_subfilters" as const,
+      };
+    }
+
+    if (filter === "unread") {
+      return {
+        tone: "complete" as const,
+        icon: "✓",
+        title: "완독했어요!",
+        description: "읽지 않은 글이 없어요. 새 글이 올라오면 여기에서 바로 만나요.",
+        actionLabel: "모든 글 보기",
+        actionKind: "show_all" as const,
+      };
+    }
+
+    if (filter === "favorite") {
+      return {
+        tone: "favorite" as const,
+        icon: "★",
+        title: "아직 저장한 글이 없어요",
+        description: "다시 꺼내 보고 싶은 글의 별표(☆)를 눌러두면 이곳에 차곡차곡 모여요.",
+        actionLabel: "최신 글 둘러보기",
+        actionKind: "show_all_clean" as const,
+      };
+    }
+
+    if (filter === "read") {
+      return {
+        tone: "neutral" as const,
+        icon: "✓",
+        title: "아직 읽은 글이 없어요",
+        description: "관심 있는 글을 클릭해 읽으면 이곳에 자동으로 기록돼요.",
+        actionLabel: "읽지 않은 글 보기",
+        actionKind: "show_unread" as const,
+      };
+    }
+
+    return {
+      tone: "neutral" as const,
+      icon: "◫",
+      title: "표시할 글이 없어요",
+      description: "잠시 후 새 글이 수집되면 여기에서 확인하실 수 있어요.",
+      actionLabel: null,
+      actionKind: null,
+    };
+  })();
+
+  function handleEmptyStateAction() {
+    switch (emptyState.actionKind) {
+      case "reset_all":
+        handleResetFilters();
+        break;
+      case "reset_subfilters":
+        setSourceId("all");
+        setCategory("all");
+        setPage(1);
+        updateUrl(filter, "all", "all");
+        break;
+      case "show_all":
+        setFilter("all");
+        setPage(1);
+        updateUrl("all", sourceId, category);
+        break;
+      case "show_all_clean":
+        setFilter("all");
+        setPage(1);
+        updateUrl("all", "all", "all");
+        break;
+      case "show_unread":
+        setFilter("unread");
+        setPage(1);
+        updateUrl("unread", sourceId, category);
+        break;
+    }
+  }
+
   return (
     <>
       <div className={`article-feed-controls${searchExpanded ? " search-expanded" : ""}`}>
@@ -372,9 +486,9 @@ export function ArticleList({
         </div>
       </div>
 
-      {query.trim() && (queryTooShort || isSearching) && (
+      {query.trim() && queryTooShort && (
         <Text as="p" textStyle="t2Regular" color="var(--seed-color-fg-neutral-muted)" style={{ marginBottom: 16 }}>
-          {queryTooShort ? "한 글자 검색은 Enter를 눌러 실행할 수 있어요." : "검색 중…"}
+          한 글자 검색은 Enter를 눌러 실행할 수 있어요.
         </Text>
       )}
 
@@ -422,7 +536,13 @@ export function ArticleList({
         <ReadAllControls onMarkAllRead={handleMarkAllRead} />
       </div>
 
-      {!queryTooShort && <ul className={`article-card-grid${view === "list" ? " is-list-view" : ""}`}>
+      {!queryTooShort && isSearching && (
+        <div aria-busy="true" aria-label="검색 결과를 불러오는 중">
+          <p className="article-loading-notice" role="status">검색 결과를 찾고 있어요…</p>
+          <ArticleListCardsSkeleton view={view} />
+        </div>
+      )}
+      {!queryTooShort && !isSearching && pagedArticles.length > 0 && <ul className={`article-card-grid${view === "list" ? " is-list-view" : ""}`}>
         {pagedArticles.map((article, index) => (
           // 첫 썸네일 하나만 우선 로드해 LCP 후보 이미지를 먼저 받고 나머지는 브라우저가 지연 로드한다.
           <ArticleRow
@@ -440,23 +560,30 @@ export function ArticleList({
         ))}
       </ul>}
       {!queryTooShort && !isSearching && visibleArticles.length === 0 && (
-        filter === "unread" && !query.trim() ? (
-          <section className="article-empty-state article-empty-state--complete" role="status">
-            <span className="article-empty-state-icon" aria-hidden="true">✓</span>
-            <div className="article-empty-state-copy">
-              <h2>완독했어요!</h2>
-              <p>읽지 않은 글이 없어요. 새 글이 오면 여기서 만나요.</p>
-            </div>
-          </section>
-        ) : (
-          <Text as="p" textStyle="t4Regular" color="var(--seed-color-fg-neutral-muted)">
-            {query.trim() && baseArticles.length === 0
-              ? "검색 결과가 없어요. 다른 단어나 표현으로 다시 검색해보세요."
-              : query.trim()
-                ? "현재 필터와 일치하는 글이 없습니다. 필터를 바꿔보세요."
-                : "표시할 글이 없습니다."}
-          </Text>
-        )
+        <section
+          className={`article-empty-state article-empty-state--${emptyState.tone}`}
+          role="status"
+        >
+          <span
+            className={`article-empty-state-icon article-empty-state-icon--${emptyState.tone}`}
+            aria-hidden="true"
+          >
+            {emptyState.icon}
+          </span>
+          <div className="article-empty-state-copy">
+            <h2>{emptyState.title}</h2>
+            <p>{emptyState.description}</p>
+          </div>
+          {emptyState.actionLabel && emptyState.actionKind && (
+            <button
+              type="button"
+              className="article-empty-state-action"
+              onClick={handleEmptyStateAction}
+            >
+              {emptyState.actionLabel}
+            </button>
+          )}
+        </section>
       )}
       {!queryTooShort && totalPages > 1 && <PaginationControls page={safePage} totalPages={totalPages} onChange={goToPage} />}
       <ScrollToTopButton />
