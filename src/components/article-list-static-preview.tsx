@@ -207,8 +207,8 @@ export function ArticleListStaticPreview({
               article={article}
               priority={index === 0 && !deferFirstThumbnail}
               thumbnailSizes={initialView === "list"
-                ? "(max-width: 640px) 88px, 144px"
-                : "(max-width: 420px) 88px, (max-width: 640px) calc((100vw - 64px) / 2), 360px"}
+                ? "(max-width: 640px) 88px, 148px"
+                : "(max-width: 420px) 96px, (max-width: 640px) calc((100vw - 40px) / 2), (max-width: 1024px) calc((100vw - 80px) / 2), 400px"}
             />
           ))}
         </ul>
@@ -229,69 +229,66 @@ function StaticArticleRow({ article, priority, thumbnailSizes }: {
 }) {
   const category = article.category && article.category !== "general" ? getCategoryMeta(article.category) : null;
   const href = `/articles/${encodeURIComponent(article.id)}`;
-  const sourceBadgeClass = "seed-badge__root seed-badge__root--size_medium seed-badge__root--variant_weak seed-badge__root--tone_neutral-variant_weak";
 
   return (
-    <li className={`article-row-item${article.is_read ? " is-read" : ""}`}>
+    <li className={`article-row-item${article.is_read ? " is-read" : ""}${article.thumbnail_url ? " has-thumbnail" : " no-thumbnail"}`}>
       <div className="article-row-content">
         <div className="article-row-meta">
-          <span className={sourceBadgeClass}>
-            <span className="seed-badge__label article-row-source">
-              {article.source?.favicon_url && (
-                // eslint-disable-next-line @next/next/no-img-element -- arbitrary external favicon hosts
-                <img src={article.source.favicon_url} alt="" width={14} height={14} loading="lazy" decoding="async" />
-              )}
-              <span>{article.source?.title ?? article.source?.site_url}</span>
-            </span>
+          <span className="article-row-source">
+            {article.source?.favicon_url && (
+              // eslint-disable-next-line @next/next/no-img-element -- arbitrary external favicon hosts
+              <img src={article.source.favicon_url} alt="" width={16} height={16} loading="lazy" decoding="async" />
+            )}
+            <span>{article.source?.title ?? article.source?.site_url}</span>
           </span>
           {category && (
             <a href={`/?category=${category.id}`} className="article-row-category">
-              <span className={`seed-badge__root seed-badge__root--size_medium seed-badge__root--variant_outline seed-badge__root--tone_${category.badgeTone}-variant_outline`}>
-                <span className="seed-badge__label">{category.label}</span>
-              </span>
+              <span className="article-row-category-tag">{category.label}</span>
             </a>
           )}
-          <div className="article-row-actions" aria-hidden="true">
-            <span className="article-save-button"><span>☆</span></span>
-          </div>
         </div>
 
-        <div className={`article-row-main${article.thumbnail_url ? " has-thumbnail" : ""}`}>
-          <div className="article-row-copy">
-            <a href={href} data-article-link="true" data-article-source-url={article.url} className="article-row-link">
-              <h3>{article.title}</h3>
-            </a>
-            {article.excerpt && (
-              <a href={href} data-article-link="true" data-article-source-url={article.url} className="article-row-excerpt">
-                <p>{article.excerpt}</p>
-              </a>
-            )}
-            <time className="article-row-date" dateTime={article.published_at ?? undefined}>
-              {formatDate(article.published_at)}
-            </time>
-          </div>
-          {article.thumbnail_url && (
-            <a href={href} data-article-link="true" data-article-source-url={article.url} className="article-row-thumb">
-              <div className="seed-aspect-ratio article-row-thumb-aspect" style={{ position: "relative", borderRadius: 8, overflow: "hidden", background: "var(--seed-color-bg-neutral-weak)" }}>
-                {isOptimizableThumbnail(article.thumbnail_url) ? (
-                  <Image
-                    src={article.thumbnail_url}
-                    alt=""
-                    fill
-                    sizes={thumbnailSizes}
-                    quality={75}
-                    loading={priority ? "eager" : "lazy"}
-                    fetchPriority={priority ? "high" : "auto"}
-                    style={{ objectFit: "contain", opacity: article.is_read ? 0.85 : 1 }}
-                  />
-                ) : (
-                  // eslint-disable-next-line @next/next/no-img-element -- external source thumbnails stay unoptimized
-                  <img src={article.thumbnail_url} alt="" loading="lazy" decoding="async"
-                    style={{ width: "100%", height: "100%", objectFit: "contain", opacity: article.is_read ? 0.85 : 1 }} />
-                )}
-              </div>
+        <div className="article-row-copy">
+          <a href={href} data-article-link="true" data-article-source-url={article.url} className="article-row-link">
+            <h3>{article.title}</h3>
+          </a>
+          {article.excerpt && (
+            <a href={href} data-article-link="true" data-article-source-url={article.url} className="article-row-excerpt">
+              <p>{article.excerpt}</p>
             </a>
           )}
+        </div>
+
+        {article.thumbnail_url && (
+          <a href={href} data-article-link="true" data-article-source-url={article.url} className="article-row-thumb">
+            <div className="article-row-thumb-aspect">
+              {isOptimizableThumbnail(article.thumbnail_url) ? (
+                <Image
+                  src={article.thumbnail_url}
+                  alt=""
+                  fill
+                  sizes={thumbnailSizes}
+                  quality={75}
+                  loading={priority ? "eager" : "lazy"}
+                  fetchPriority={priority ? "high" : "auto"}
+                />
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element -- external source thumbnails stay unoptimized
+                <img src={article.thumbnail_url} alt="" loading="lazy" decoding="async" />
+              )}
+            </div>
+          </a>
+        )}
+
+        <div className="article-row-footer">
+          <time className="article-row-date" dateTime={article.published_at ?? undefined}>
+            {formatDate(article.published_at)}
+          </time>
+          <div className="article-row-actions" aria-hidden="true">
+            <span className="article-save-button" aria-pressed={article.is_favorite ? "true" : undefined}>
+              <span>{article.is_favorite ? "★" : "☆"}</span>
+            </span>
+          </div>
         </div>
       </div>
     </li>

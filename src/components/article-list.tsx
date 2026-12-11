@@ -554,8 +554,8 @@ export function ArticleList({
             onSelectCategory={handleCategoryChange}
             priority={index === 0 && !deferFirstThumbnail}
             thumbnailSizes={view === "list"
-              ? "(max-width: 640px) 88px, 144px"
-              : "(max-width: 420px) 88px, (max-width: 640px) calc((100vw - 64px) / 2), 360px"}
+              ? "(max-width: 640px) 88px, 148px"
+              : "(max-width: 420px) 96px, (max-width: 640px) calc((100vw - 40px) / 2), (max-width: 1024px) calc((100vw - 80px) / 2), 400px"}
           />
         ))}
       </ul>}
