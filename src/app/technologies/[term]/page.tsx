@@ -124,7 +124,17 @@ export default async function TechnologyPage({ params }: TechnologyPageProps) {
             <li key={article.id} style={{ borderBottom: "1px solid var(--seed-color-stroke-neutral-subtle)", paddingBottom: 16 }}>
               <ArticleLink articleId={article.id} articleTitle={article.title} href={`/articles/${encodeURIComponent(article.id)}`} sourceUrl={article.url} style={{ display: "block" }}>
                 <Text as="h3" textStyle="t5Bold" color="fg.neutral">{article.title}</Text>
-                {article.excerpt && <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)" style={{ marginTop: 6 }}>{article.excerpt}</Text>}
+                {article.excerpt && (
+                  <Text
+                    as="p"
+                    textStyle="t3Regular"
+                    color="var(--seed-color-fg-neutral-muted)"
+                    className="technology-hub-article-excerpt"
+                    style={{ marginTop: 6 }}
+                  >
+                    {article.excerpt}
+                  </Text>
+                )}
               </ArticleLink>
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 8 }}>
                 {article.source && <Link href={`/blogs/${encodeURIComponent(article.source.slug)}`}>{article.source.title}</Link>}

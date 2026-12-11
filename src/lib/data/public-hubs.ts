@@ -1,8 +1,13 @@
 import "server-only";
+import { cache } from "react";
 import { CATEGORIES, type ArticleCategory } from "@/lib/categories";
 import { getCachedArticlesForSource, type ArticleListItem } from "@/lib/data/articles";
 import { listSources, type Source } from "@/lib/data/sources";
-import { fetchCachedFromSupabase, fetchCachedRpcFromSupabase } from "@/lib/supabase/cached-rest";
+import {
+  fetchCachedFromSupabase,
+  fetchCachedRpcFromSupabase,
+  fetchUncachedFromSupabase,
+} from "@/lib/supabase/cached-rest";
 import { SITE_URL } from "@/app/seo";
 
 const MAX_HUB_ARTICLES = 20;
@@ -51,6 +56,8 @@ export interface PublicTechnologyIndexItem {
 export const MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES = 8;
 const MAX_PUBLIC_TECHNOLOGY_ARTICLES = 20;
 const MAX_PUBLIC_TECHNOLOGY_CANDIDATES = 100;
+const PUBLIC_TECHNOLOGY_INDEX_CANDIDATE_LIMIT = 1000;
+const PUBLIC_TECHNOLOGY_INDEX_QUERY_BATCH_SIZE = 8;
 const MIN_TAGGED_ARTICLES_BEFORE_TEXT_FALLBACK = 10;
 
 export const PUBLIC_TECHNOLOGY_TERMS: PublicTechnologyTermMeta[] = [
@@ -443,6 +450,110 @@ export function matchesTechnologyTermText(title: string, excerpt: string | null,
   return matchesTerm(text);
 }
 
+const SEARCH_ARTICLE_QUERY_GROUPS: Record<string, string[]> = {
+  react: ["react", "리액트"],
+  리액트: ["react", "리액트"],
+  typescript: ["typescript", "타입스크립트"],
+  타입스크립트: ["typescript", "타입스크립트"],
+  javascript: ["javascript", "자바스크립트"],
+  자바스크립트: ["javascript", "자바스크립트"],
+  python: ["python", "파이썬"],
+  파이썬: ["python", "파이썬"],
+  kubernetes: ["kubernetes", "k8s", "쿠버네티스"],
+  k8s: ["kubernetes", "k8s", "쿠버네티스"],
+  쿠버네티스: ["kubernetes", "k8s", "쿠버네티스"],
+  frontend: ["frontend", "front-end", "프론트엔드"],
+  "front-end": ["frontend", "front-end", "프론트엔드"],
+  프론트엔드: ["frontend", "front-end", "프론트엔드"],
+  backend: ["backend", "back-end", "백엔드"],
+  "back-end": ["backend", "back-end", "백엔드"],
+  백엔드: ["backend", "back-end", "백엔드"],
+  devops: ["devops", "데브옵스"],
+  데브옵스: ["devops", "데브옵스"],
+  database: ["database", "db", "데이터베이스"],
+  db: ["database", "db", "데이터베이스"],
+  데이터베이스: ["database", "db", "데이터베이스"],
+  ai: ["ai", "인공지능"],
+  인공지능: ["ai", "인공지능"],
+  ml: ["ml", "machine-learning", "머신러닝"],
+  "machine-learning": ["ml", "machine-learning", "머신러닝"],
+  머신러닝: ["ml", "machine-learning", "머신러닝"],
+  nextjs: ["nextjs", "next.js", "넥스트"],
+  "next.js": ["nextjs", "next.js", "넥스트"],
+  넥스트: ["nextjs", "next.js", "넥스트"],
+  nodejs: ["nodejs", "node.js", "노드"],
+  "node.js": ["nodejs", "node.js", "노드"],
+  노드: ["nodejs", "node.js", "노드"],
+  postgres: ["postgres", "postgresql", "포스트그레스"],
+  postgresql: ["postgres", "postgresql", "포스트그레스"],
+  포스트그레스: ["postgres", "postgresql", "포스트그레스"],
+  server: ["server", "servers", "서버"],
+  servers: ["server", "servers", "서버"],
+  서버: ["server", "servers", "서버"],
+  component: ["component", "components", "컴포넌트"],
+  components: ["component", "components", "컴포넌트"],
+  컴포넌트: ["component", "components", "컴포넌트"],
+};
+
+export function matchesPublicTechnologyFallbackQuery(
+  title: string,
+  excerpt: string | null,
+  tags: string[] | null,
+  query: string
+): boolean {
+  const fields = [title, excerpt ?? "", ...(tags ?? [])].map((value) => value.toLowerCase());
+  const queryTerms = query.toLowerCase().split(/[\s\u00a0]+/).filter(Boolean);
+
+  return queryTerms.every((queryTerm) => {
+    const candidates = SEARCH_ARTICLE_QUERY_GROUPS[queryTerm] ?? [queryTerm];
+    return candidates.some((candidate) => {
+      if (/^[a-z0-9]{1,2}$/.test(candidate)) {
+        const escaped = candidate.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const boundaryMatch = new RegExp(`(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`, "i");
+        return fields.some((field) => boundaryMatch.test(field));
+      }
+      return fields.some((field) => field.includes(candidate));
+    });
+  });
+}
+
+function matchesSearchArticlesQuery(
+  row: Pick<PublicTechnologySearchRow, "title" | "excerpt" | "tags">,
+  query: string
+): boolean {
+  return matchesPublicTechnologyFallbackQuery(row.title, row.excerpt, row.tags, query);
+}
+
+function postgrestLikePattern(value: string): string {
+  const escaped = value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
+  return `"*${escaped}*"`;
+}
+
+function postgrestRegexPattern(value: string): string {
+  const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const boundaryPattern = `(^${escaped}|[^a-z0-9]${escaped})([^a-z0-9]|$)`;
+  return `"${boundaryPattern.replaceAll("\\", "\\\\").replaceAll('"', '\\"')}"`;
+}
+
+function technologyIndexCandidateFilter(term: PublicTechnologyTermMeta): string {
+  const filters = [`tags.cs.{${term.tag}}`];
+  const queryTerms = term.query.toLowerCase().split(/[\s\u00a0]+/).filter(Boolean);
+  const queryAliases = queryTerms.flatMap((queryTerm) => SEARCH_ARTICLE_QUERY_GROUPS[queryTerm] ?? [queryTerm]);
+  if (queryAliases.length > 0) filters.push(`tags.ov.{${queryAliases.join(",")}}`);
+
+  const textAliases = [...new Set([...queryAliases, ...(PUBLIC_TECHNOLOGY_MATCH_TERMS[term.slug] ?? [])])];
+  for (const alias of textAliases) {
+    if (/^[a-z0-9]{1,2}$/.test(alias)) {
+      const pattern = postgrestRegexPattern(alias);
+      filters.push(`title.imatch.${pattern}`, `excerpt.imatch.${pattern}`);
+    } else {
+      const pattern = postgrestLikePattern(alias);
+      filters.push(`title.ilike.${pattern}`, `excerpt.ilike.${pattern}`);
+    }
+  }
+  return `(${filters.join(",")})`;
+}
+
 // 검색어가 가리키는 주제와 페이지의 실제 내용을 맞추기 위해 카테고리별 설명을 따로 둔다.
 // id는 수집 파이프라인이 저장하는 표준 category 값과 동일하다.
 export const PUBLIC_CATEGORY_META: Record<ArticleCategory, PublicCategoryMeta> = {
@@ -713,6 +824,18 @@ interface PublicTechnologySearchRow {
   source_site_url: string;
 }
 
+interface PublicTechnologyIndexCandidateRow {
+  id: string;
+  title: string;
+  excerpt: string | null;
+  published_at: string | null;
+  discovered_at: string | null;
+  tags: string[] | null;
+  source: {
+    is_active: boolean;
+  };
+}
+
 const GENERIC_PUBLIC_ARTICLE_TAGS = new Set([
   "ai_ml", "backend", "culture", "data", "devops", "frontend", "general", "mobile",
   "blog", "development", "engineering", "tech", "technology", "개발", "기술", "기술블로그",
@@ -838,13 +961,88 @@ export async function getPublicTechnologyHub(slug: string): Promise<PublicTechno
   };
 }
 
+const loadPublicTechnologyIndex = cache(async (): Promise<PublicTechnologyIndexItem[]> => {
+  const termCandidates: Array<{
+    term: PublicTechnologyTermMeta;
+    taggedArticles: Array<Pick<PublicHubArticle, "id" | "title" | "excerpt" | "publishedAt" | "discoveredAt">>;
+    fallbackArticles: Array<Pick<PublicHubArticle, "id" | "title" | "excerpt" | "publishedAt"> & { discoveredAt: null }>;
+  }> = [];
+
+  // Keep each Worker invocation to one no-store Supabase request per term.
+  // The previous force-cache fanout turned cold cache reads into KV writes and
+  // could exceed both the free daily write quota and the Worker subrequest cap.
+  for (let offset = 0; offset < PUBLIC_TECHNOLOGY_TERMS.length; offset += PUBLIC_TECHNOLOGY_INDEX_QUERY_BATCH_SIZE) {
+    const batch = PUBLIC_TECHNOLOGY_TERMS.slice(offset, offset + PUBLIC_TECHNOLOGY_INDEX_QUERY_BATCH_SIZE);
+    const batchCandidates = await Promise.all(
+      batch.map(async (term) => {
+        const rows = await fetchUncachedFromSupabase<PublicTechnologyIndexCandidateRow[]>("articles", {
+          select: "id,title,excerpt,published_at,discovered_at,tags,source:sources!inner(is_active)",
+          "source.is_active": "eq.true",
+          or: technologyIndexCandidateFilter(term),
+          order: "discovered_at.desc",
+          limit: String(PUBLIC_TECHNOLOGY_INDEX_CANDIDATE_LIMIT),
+        });
+        const activeRows = rows.filter((row) => row.source.is_active);
+        const taggedArticles = activeRows
+          .filter((row) => row.tags?.some((tag) => tag.toLowerCase() === term.tag))
+          .slice(0, MAX_PUBLIC_TECHNOLOGY_CANDIDATES)
+          .filter((row) => matchesTechnologyTermText(row.title, row.excerpt, term.slug))
+          .map((row) => ({
+            id: row.id,
+            title: row.title,
+            excerpt: row.excerpt,
+            publishedAt: row.published_at,
+            discoveredAt: row.discovered_at,
+          }));
+        const taggedIds = new Set(taggedArticles.map((article) => article.id));
+        const fallbackArticles = activeRows
+          .filter(
+            (row) =>
+              !taggedIds.has(row.id) &&
+              matchesSearchArticlesQuery(row, term.query) &&
+              matchesTechnologyTermText(row.title, row.excerpt, term.slug)
+          )
+          .sort((a, b) => (Date.parse(b.published_at ?? "") || 0) - (Date.parse(a.published_at ?? "") || 0))
+          .slice(0, 200)
+          .map((row) => ({
+            id: row.id,
+            title: row.title,
+            excerpt: row.excerpt,
+            publishedAt: row.published_at,
+            discoveredAt: null,
+          }));
+
+        return { term, taggedArticles, fallbackArticles };
+      })
+    );
+    termCandidates.push(...batchCandidates);
+  }
+
+  return termCandidates.flatMap(({ term, taggedArticles, fallbackArticles }) => {
+    const articles = (taggedArticles.length < MIN_TAGGED_ARTICLES_BEFORE_TEXT_FALLBACK
+      ? [...taggedArticles, ...fallbackArticles]
+      : taggedArticles
+    )
+      .sort((a, b) => {
+        const aDate = a.publishedAt ?? a.discoveredAt;
+        const bDate = b.publishedAt ?? b.discoveredAt;
+        return (Date.parse(bDate ?? "") || 0) - (Date.parse(aDate ?? "") || 0);
+      })
+      .slice(0, MAX_PUBLIC_TECHNOLOGY_ARTICLES);
+
+    if (articles.length < MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES) return [];
+
+    const lastModified = articles.reduce<string | null>((latest, article) => {
+      const candidate = article.discoveredAt ?? article.publishedAt;
+      return candidate && (!latest || Date.parse(candidate) > Date.parse(latest)) ? candidate : latest;
+    }, null);
+
+    return [{ term, articleCount: articles.length, lastModified }];
+  });
+});
+
 export async function getPublicTechnologyIndex(): Promise<PublicTechnologyIndexItem[]> {
-  const hubs = await Promise.all(PUBLIC_TECHNOLOGY_TERMS.map((term) => getPublicTechnologyHub(term.slug)));
-  return hubs.flatMap((hub) =>
-    hub && hub.articles.length >= MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES
-      ? [{ term: hub.term, articleCount: hub.articles.length, lastModified: hub.lastModified }]
-      : []
-  );
+  return loadPublicTechnologyIndex();
 }
 
 export async function getPublicCategoryHub(category: string): Promise<PublicCategoryHub | null> {
