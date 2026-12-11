@@ -138,7 +138,17 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   ]);
 
   return (
-    <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 0 56px" }}>
+    <main
+      style={{
+        maxWidth: 920,
+        margin: "0 auto",
+        padding: "28px clamp(18px, 3vw, 40px) 48px",
+        background: "var(--nb-surface, #fff)",
+        border: "var(--nb-border, 1px solid rgba(17, 18, 20, 0.2))",
+        borderRadius: "var(--nb-radius-md, 16px)",
+        boxShadow: "var(--nb-ledge-md, 0 3px 0 rgba(17, 18, 20, 0.14))",
+      }}
+    >
       {articleJsonLd && (
         <script
           type="application/ld+json"
