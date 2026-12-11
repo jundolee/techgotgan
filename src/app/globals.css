@@ -2088,74 +2088,83 @@ html[data-article-view="list"] .article-card-grid .article-row-footer {
   }
 }
 
-@media (max-width: 420px) {
-  .article-card-grid {
+@media (max-width: 520px) {
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) {
     grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
-  /* Keep 1-column mobile cards compact so article text paints before its thumbnail. */
   html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-item {
-    padding: 14px 16px 10px;
+    border-radius: 16px;
   }
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-content {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    column-gap: 12px;
-    row-gap: 8px;
-  }
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-item.has-thumbnail .article-row-content {
-    grid-template-columns: minmax(0, 1fr) 96px;
-  }
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-meta,
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-item.no-thumbnail .article-row-meta {
-    grid-column: 1 / -1;
-    grid-row: 1;
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-meta {
     min-height: 22px;
-    padding: 0;
+    gap: 8px;
+    padding: 14px 16px 0;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-item.no-thumbnail .article-row-meta {
+    padding-top: 16px;
   }
   html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-source {
-    font-size: 12px;
+    gap: 6px;
+    font-size: 12.5px;
   }
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-copy,
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-source img {
+    flex-basis: 16px;
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-category-tag {
+    height: 22px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-copy {
+    padding: 8px 16px 14px;
+  }
   html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-item.no-thumbnail .article-row-copy {
-    grid-column: 1;
-    grid-row: 2;
-    padding: 0;
+    padding-top: 10px;
   }
   html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-link h3 {
-    font-size: 15.5px;
+    font-size: 16.5px;
     line-height: 1.42;
-    -webkit-line-clamp: 2;
+    letter-spacing: -0.024em;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-excerpt {
+    margin-top: 6px;
   }
   html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-excerpt p {
-    font-size: 13px;
-    line-height: 1.5;
-    -webkit-line-clamp: 2;
+    font-size: 13.5px;
+    line-height: 1.54;
+    letter-spacing: -0.01em;
   }
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-thumb {
-    grid-column: 2;
-    grid-row: 2;
-    order: 0;
-    width: 96px;
-    align-self: start;
-  }
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-thumb-aspect {
-    width: 96px;
-    aspect-ratio: 4 / 3;
-    border: 1px solid rgba(17, 18, 20, 0.08);
-    border-radius: 10px;
-  }
-  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-thumb-aspect img {
-    object-fit: contain;
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-item.no-thumbnail .article-row-excerpt p {
+    -webkit-line-clamp: 4;
   }
   html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-footer {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    min-height: 34px;
-    margin-top: 2px;
-    padding: 8px 0 0;
+    min-height: 44px;
+    gap: 8px;
+    padding: 6px 10px 8px 16px;
   }
   html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-date {
     font-size: 12px;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-row-actions {
+    gap: 4px;
+    min-height: 32px;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-unread-button {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 11.5px;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-save-button {
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
+  }
+  html:not([data-article-view="list"]) .article-card-grid:not(.is-list-view) .article-save-button > span:first-child {
+    font-size: 18px;
   }
 }
 
