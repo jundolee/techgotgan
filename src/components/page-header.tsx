@@ -18,15 +18,30 @@ export function PageHeader({
 
   return (
     <header className="page-header-container">
-      <BrandLink />
+      <div className="page-header-left">
+        <BrandLink />
+        {exploreMenu && (
+          <nav className="page-header-desktop-nav" aria-label="주요 메뉴">
+            <Link href="/blogs">기업 블로그</Link>
+            <Link href="/digest">주간 큐레이션</Link>
+            <Link href="/topics">주제별 글</Link>
+          </nav>
+        )}
+      </div>
+
       <div className="page-header-actions">
         {exploreMenu && (
-          <details className="page-header-explore">
-            <summary><span>둘러보기</span><span className="page-header-explore-chevron" aria-hidden="true"><Icon svg={<IconChevronDownSmallLine />} /></span></summary>
+          <details className="page-header-explore page-header-mobile-explore">
+            <summary>
+              <span>둘러보기</span>
+              <span className="page-header-explore-chevron" aria-hidden="true">
+                <Icon svg={<IconChevronDownSmallLine />} />
+              </span>
+            </summary>
             <nav aria-label="콘텐츠 탐색">
-              <Link href="/topics">주제별 글</Link>
-              <Link href="/blogs">블로그 목록</Link>
+              <Link href="/blogs">기업 블로그</Link>
               <Link href="/digest">주간 큐레이션</Link>
+              <Link href="/topics">주제별 글</Link>
             </nav>
           </details>
         )}

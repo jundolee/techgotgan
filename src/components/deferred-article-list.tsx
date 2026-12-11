@@ -62,6 +62,10 @@ export function DeferredArticleList({ deferFirstThumbnail, children, ...props }:
   useEffect(() => {
     if (feed) return;
 
+    const hasEmptyStaticPreview = Boolean(document.querySelector('[data-static-preview-empty="true"]'));
+    if (hasEmptyStaticPreview) {
+      loadFeed();
+    }
     let cancelled = false;
     let stableTimer: number | undefined;
     let fallbackTimer: number | undefined;

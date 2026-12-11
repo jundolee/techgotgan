@@ -1,8 +1,6 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { Text } from "@seed-design/react";
 import { attachUserState, getCachedArticleFeed, searchArticles, type ArticleFilter } from "@/lib/data/articles";
 import { listSources } from "@/lib/data/sources";
 import { ArticleList } from "@/components/article-list";
@@ -78,11 +76,49 @@ async function ArticleListSection({
       getCachedArticleFeed(HOME_STATIC_PREVIEW_LIMIT),
       listSources(),
     ]);
-    const articles = await attachUserState(rawArticles, user?.id ?? null);
+    const userId = user?.id ?? null;
+    const previewArticles = await attachUserState(rawArticles, userId);
     const sourceOptions = toSourceOptions(sources);
+    const hasVisiblePreview = previewArticles.some((article) => {
+      if (initialFilter === "unread") return !article.is_read;
+      if (initialFilter === "read") return article.is_read;
+      if (initialFilter === "favorite") return article.is_favorite;
+      return true;
+    });
 
+    // 로그인 사용자가 최근 12건을 이미 모두 읽은 경우 정적 미리보기(12건)만으로는
+    // 화면이 빈 스켈레톤으로 오래 멈춰 에러처럼 보이므로 즉시 전체 피드로 전환한다.
+    if (hasVisiblePreview || !userId) {
+      return (
+        <DeferredArticleList
+          initialFilter={initialFilter}
+          initialSourceId={initialSourceId}
+          initialCategory={initialCategory}
+          initialView={initialView}
+          initialPageSize={initialPageSize}
+          initialQuery={initialQuery}
+          deferFirstThumbnail={deferFirstThumbnail}
+        >
+          <ArticleListStaticPreview
+            articles={previewArticles}
+            sources={sourceOptions}
+            initialFilter={initialFilter}
+            initialSourceId={initialSourceId}
+            initialCategory={initialCategory}
+            initialView={initialView}
+            initialPageSize={initialPageSize}
+            deferFirstThumbnail={deferFirstThumbnail}
+          />
+        </DeferredArticleList>
+      );
+    }
+
+    const fullRawArticles = await getCachedArticleFeed();
+    const fullArticles = await attachUserState(fullRawArticles, userId);
     return (
-      <DeferredArticleList
+      <ArticleList
+        articles={fullArticles}
+        sources={sourceOptions}
         initialFilter={initialFilter}
         initialSourceId={initialSourceId}
         initialCategory={initialCategory}
@@ -90,18 +126,7 @@ async function ArticleListSection({
         initialPageSize={initialPageSize}
         initialQuery={initialQuery}
         deferFirstThumbnail={deferFirstThumbnail}
-      >
-        <ArticleListStaticPreview
-          articles={articles}
-          sources={sourceOptions}
-          initialFilter={initialFilter}
-          initialSourceId={initialSourceId}
-          initialCategory={initialCategory}
-          initialView={initialView}
-          initialPageSize={initialPageSize}
-          deferFirstThumbnail={deferFirstThumbnail}
-        />
-      </DeferredArticleList>
+      />
     );
   }
 
@@ -181,47 +206,26 @@ export default async function Home({
       {/* 소스 관리(/sources)는 관리자 전용이라 눈에 띄는 링크를 두지 않는다 — 주소를 직접 아는 사람만 접근 (docs/decisions.md 참고) */}
       <PageHeader authSlot={<HeaderAuthSlot />} exploreMenu />
 
-      {/* 처음 들어온 방문자가 "이게 뭐 하는 사이트인지" 바로 알 수 있게 짧게 설명 (docs/growth-strategy.md 참고) */}
-      <Text
-        as="h1"
-        textStyle="t8Bold"
-        color="fg.neutral"
-        style={{ marginBottom: 8 }}
-      >
-        흩어진 테크 블로그 글을 한곳에서 찾아 읽어요
-      </Text>
-      <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)" style={{ marginBottom: 20 }}>
-        여러 기술 블로그의 새 글을 제목·요약·태그로 검색하고 주제별·블로그별로 살펴볼 수 있어요. 글 상세와 원문은 로그인 없이 볼 수 있고, 로그인하면 읽음 표시와 즐겨찾기를 동기화하고 개인 노트를 저장할 수 있어요.
-      </Text>
-      <nav className={discoveryStyles.discovery} aria-label="빠른 탐색">
-        <div className={discoveryStyles.primary}>
-          <span className={discoveryStyles.label}>빠른 탐색</span>
-          <div className={discoveryStyles.links}>
-            <Link className={discoveryStyles.featured} href="/blogs">기업 블로그</Link>
-            <Link href="/cases">문제 해결 사례</Link>
-            <Link href="/guides">실무 가이드</Link>
-            <Link href="/technologies">기술별 최신 글</Link>
-            <Link href="/for-product-teams">직무별 활용법</Link>
+      {/* 처음 방문한 사람도 이 사이트가 무엇을 보여주는지 한눈에 파악할 수 있도록 간결한 단일 히어로만 배치 */}
+      <section className={discoveryStyles.heroBand} aria-label="서비스 소개">
+        <div className={discoveryStyles.heroMain}>
+          <p className={discoveryStyles.eyebrow}>
+            토스 · 우아한형제들 · 당근 · 카카오 · NAVER D2 등 기업 기술 블로그 아카이브
+          </p>
+          <h1 className={discoveryStyles.heroTitle}>
+            기업 기술 블로그 최신 글, 매일 한곳에서 핵심 요약까지.
+          </h1>
+          <div className={discoveryStyles.heroSubrow}>
+            <p className={discoveryStyles.heroDesc}>
+              흩어진 국내외 개발·AI·인프라 블로그 새 글을 한 피드에서 검색하고, 원문과 요약을 로그인 없이 바로 읽으세요.
+            </p>
+            <OnboardingModalSlot
+              initialOpen={forceOnboardingPreview}
+              showTrigger={!hasDismissedOnboarding && !forceOnboardingPreview}
+            />
           </div>
         </div>
-        <div className={discoveryStyles.topics}>
-          <span className={discoveryStyles.label}>주제별 최신 글</span>
-          <div className={discoveryStyles.topicLinks}>
-            <Link href="/topics/frontend">프론트엔드</Link>
-            <Link href="/topics/backend">백엔드</Link>
-            <Link href="/topics/ai_ml">AI·머신러닝</Link>
-            <Link href="/topics/devops">DevOps</Link>
-            <Link href="/topics/mobile">모바일</Link>
-            <Link className={discoveryStyles.allTopics} href="/topics">모든 주제 보기 <span aria-hidden="true">→</span></Link>
-          </div>
-        </div>
-      </nav>
-
-
-      <OnboardingModalSlot
-        initialOpen={forceOnboardingPreview}
-        showTrigger={!hasDismissedOnboarding && !forceOnboardingPreview}
-      />
+      </section>
 
       <Suspense fallback={<ArticleListSkeleton view={initialView} />}>
         <ArticleListSection
