@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties, type MouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { markArticleReadAction, markArticleReadFallbackAction } from "@/app/articles/actions";
@@ -143,27 +144,41 @@ export function ArticleLink({ articleId, articleTitle, href, children, style, cl
       >
         {children}
       </Link>
-      {pendingNavigation?.sourcePath === pathname && pathname !== pendingNavigation.targetPath && (
-        <>
-          <div className="article-preview-backdrop article-preview-backdrop-instant" aria-hidden="true">
-            <section className="article-preview-dialog article-preview-dialog-instant">
-              <header className="article-preview-header">
-                <span className="article-preview-opening-title">게시글을 여는 중</span>
-              </header>
-              <div className="article-preview-body article-preview-opening-body">
-                <div className="article-preview-opening-line article-preview-opening-line-short" />
-                <div className="article-preview-opening-line article-preview-opening-line-title" />
-                <div className="article-preview-opening-card">
-                  <div className="article-preview-opening-line article-preview-opening-line-medium" />
-                  <div className="article-preview-opening-line" />
-                  <div className="article-preview-opening-line article-preview-opening-line-short" />
+      {pendingNavigation?.sourcePath === pathname &&
+        pathname !== pendingNavigation.targetPath &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
+            <div className="article-preview-backdrop article-preview-backdrop-instant" aria-hidden="true">
+              <section className="article-preview-dialog article-preview-dialog-instant">
+                <div className="article-preview-drag-handle">
+                  <span className="article-preview-drag-bar" />
                 </div>
-              </div>
-            </section>
-          </div>
-          <span className="article-preview-opening-status" role="status" aria-live="polite">게시글을 불러오고 있습니다.</span>
-        </>
-      )}
+                <header className="article-preview-header">
+                  <span className="article-preview-opening-title">게시글을 여는 중</span>
+                </header>
+                <div className="article-preview-body article-preview-opening-body">
+                  <div className="article-preview-opening-line article-preview-opening-line-short" />
+                  <div className="article-preview-opening-line article-preview-opening-line-title" />
+                  <div className="article-preview-opening-card">
+                    <div className="article-preview-opening-line article-preview-opening-line-medium" />
+                    <div className="article-preview-opening-line" />
+                    <div className="article-preview-opening-line article-preview-opening-line-short" />
+                  </div>
+                </div>
+                <div className="article-preview-bottom-bar">
+                  <span className="article-preview-back-btn article-preview-back-btn-placeholder">
+                    <span aria-hidden="true">←</span>
+                    <span>목록</span>
+                  </span>
+                  <div className="article-preview-bottom-cta-skeleton" aria-hidden="true" />
+                </div>
+              </section>
+            </div>
+            <span className="article-preview-opening-status" role="status" aria-live="polite">게시글을 불러오고 있습니다.</span>
+          </>,
+          document.body
+        )}
     </>
   );
 }

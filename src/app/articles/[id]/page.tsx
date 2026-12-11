@@ -5,6 +5,7 @@ import { connection } from "next/server";
 import { Text } from "@seed-design/react";
 import { RelatedArticleList } from "@/components/related-article-list";
 import { markArticleRead } from "@/lib/data/articles";
+import { ArticleDetailMobileBar } from "@/components/article-detail-mobile-bar";
 import { ArticleSummaryCopy } from "@/components/article-summary-copy";
 import { getArticlePreview, getRelatedArticles } from "@/lib/data/related-articles";
 import { getCurrentUser } from "@/lib/supabase/current-user";
@@ -65,17 +66,19 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     : await getRelatedArticles(article.id, article.category, article.tags);
 
   return (
-    <main
-      style={{
-        maxWidth: 920,
-        margin: "0 auto",
-        padding: "28px clamp(18px, 3vw, 40px) 48px",
-        background: "var(--nb-surface, #fff)",
-        border: "var(--nb-border, 1px solid rgba(17, 18, 20, 0.2))",
-        borderRadius: "var(--nb-radius-md, 16px)",
-        boxShadow: "var(--nb-ledge-md, 0 3px 0 rgba(17, 18, 20, 0.14))",
-      }}
-    >
+    <>
+      <main
+        className="article-detail-page"
+        style={{
+          maxWidth: 920,
+          margin: "0 auto",
+          padding: "28px clamp(18px, 3vw, 40px) 48px",
+          background: "var(--nb-surface, #fff)",
+          border: "var(--nb-border, 1px solid rgba(17, 18, 20, 0.2))",
+          borderRadius: "var(--nb-radius-md, 16px)",
+          boxShadow: "var(--nb-ledge-md, 0 3px 0 rgba(17, 18, 20, 0.14))",
+        }}
+      >
       <Link href="/" style={{ color: "inherit", textDecoration: "none" }}>← {SITE_NAME} 목록으로</Link>
       <Text as="p" textStyle="t2Medium" color="var(--seed-color-fg-neutral-muted)" style={{ marginTop: 28 }}>
         {article.sourceTitle ?? "출처 미상"}{article.publishedAt ? ` · ${new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(article.publishedAt))}` : ""}
@@ -114,10 +117,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
                   "등록된 AI 요약이 없습니다. 원문에서 확인해 주세요."}
         </Text>}
       </section>}
-      <a href={article.url} target="_blank" rel="noopener noreferrer" style={{ display: "flex", justifyContent: "center", marginTop: 18, padding: 16, borderRadius: 14, background: "var(--seed-color-bg-brand-solid, #eb641c)", color: "white", textDecoration: "none", fontWeight: 700 }}>원문 읽기 ↗</a>
+      <a href={article.url} target="_blank" rel="noopener noreferrer" className="article-detail-inline-cta">원문 읽기 ↗</a>
       <div style={{ marginTop: 28 }}>
         <RelatedArticleList articleId={article.id} items={related.map((item) => ({ ...item, href: `/articles/${encodeURIComponent(item.id)}` }))} />
       </div>
-    </main>
+      </main>
+      <ArticleDetailMobileBar sourceUrl={article.url} sourceTitle={article.sourceTitle} />
+    </>
   );
 }

@@ -49,19 +49,21 @@ export default function ArticleModalLoading() {
         <header className="article-preview-header">
           <button
             type="button"
-            className="article-preview-back-btn"
+            className="article-preview-header-back"
             onClick={() => router.back()}
           >
             ← 목록으로
           </button>
-          <button
-            type="button"
-            aria-label="닫기"
-            className="article-preview-close-btn"
-            onClick={() => router.back()}
-          >
-            ×
-          </button>
+          <div className="article-preview-header-actions">
+            <button
+              type="button"
+              aria-label="닫기"
+              className="article-preview-close-btn"
+              onClick={() => router.back()}
+            >
+              ×
+            </button>
+          </div>
         </header>
 
         {/* 컨텐츠 스켈레톤 (단일 독립 스크롤 영역) */}
@@ -160,16 +162,32 @@ export default function ArticleModalLoading() {
             </div>
           </div>
 
-          {/* 원문 링크 버튼 스켈레톤 */}
-          <div
-            style={{
-              width: "100%",
-              height: 52,
-              borderRadius: 14,
-              background: "var(--seed-color-bg-neutral-weak)",
-              animation: "skeleton-pulse 1.4s ease-in-out infinite",
-            }}
-          />
+          {/* 원문 링크 버튼 스켈레톤 (데스크탑 인라인) */}
+          <div className="article-preview-inline-cta">
+            <div
+              style={{
+                width: "100%",
+                height: 52,
+                borderRadius: 14,
+                background: "var(--seed-color-bg-neutral-weak)",
+                animation: "skeleton-pulse 1.4s ease-in-out infinite",
+              }}
+            />
+          </div>
+        </div>
+
+        {/* 모바일 하단 고정 엄지 존 액션 바: 로딩 중에도 목록 복귀·원문 이동 레이아웃 유지 */}
+        <div className="article-preview-bottom-bar">
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="article-preview-back-btn"
+            aria-label="목록으로 돌아가기"
+          >
+            <span aria-hidden="true">←</span>
+            <span>목록</span>
+          </button>
+          <div className="article-preview-bottom-cta-skeleton" aria-hidden="true" />
         </div>
       </section>
     </div>
