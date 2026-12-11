@@ -79,11 +79,49 @@ async function ArticleListSection({
       getCachedArticleFeed(hasSupabaseAuthCookie ? undefined : initialPageSize),
       listSources(),
     ]);
-    const articles = await attachUserState(rawArticles, user?.id ?? null);
+    const userId = user?.id ?? null;
+    const previewArticles = await attachUserState(rawArticles, userId);
     const sourceOptions = toSourceOptions(sources);
+    const hasVisiblePreview = previewArticles.some((article) => {
+      if (initialFilter === "unread") return !article.is_read;
+      if (initialFilter === "read") return article.is_read;
+      if (initialFilter === "favorite") return article.is_favorite;
+      return true;
+    });
 
+    // 로그인 사용자가 최근 12건을 이미 모두 읽은 경우 정적 미리보기(12건)만으로는
+    // 화면이 빈 스켈레톤으로 오래 멈춰 에러처럼 보이므로 즉시 전체 피드로 전환한다.
+    if (hasVisiblePreview || !userId) {
+      return (
+        <DeferredArticleList
+          initialFilter={initialFilter}
+          initialSourceId={initialSourceId}
+          initialCategory={initialCategory}
+          initialView={initialView}
+          initialPageSize={initialPageSize}
+          initialQuery={initialQuery}
+          deferFirstThumbnail={deferFirstThumbnail}
+        >
+          <ArticleListStaticPreview
+            articles={previewArticles}
+            sources={sourceOptions}
+            initialFilter={initialFilter}
+            initialSourceId={initialSourceId}
+            initialCategory={initialCategory}
+            initialView={initialView}
+            initialPageSize={initialPageSize}
+            deferFirstThumbnail={deferFirstThumbnail}
+          />
+        </DeferredArticleList>
+      );
+    }
+
+    const fullRawArticles = await getCachedArticleFeed();
+    const fullArticles = await attachUserState(fullRawArticles, userId);
     return (
-      <DeferredArticleList
+      <ArticleList
+        articles={fullArticles}
+        sources={sourceOptions}
         initialFilter={initialFilter}
         initialSourceId={initialSourceId}
         initialCategory={initialCategory}
@@ -91,18 +129,7 @@ async function ArticleListSection({
         initialPageSize={initialPageSize}
         initialQuery={initialQuery}
         deferFirstThumbnail={deferFirstThumbnail}
-      >
-        <ArticleListStaticPreview
-          articles={articles}
-          sources={sourceOptions}
-          initialFilter={initialFilter}
-          initialSourceId={initialSourceId}
-          initialCategory={initialCategory}
-          initialView={initialView}
-          initialPageSize={initialPageSize}
-          deferFirstThumbnail={deferFirstThumbnail}
-        />
-      </DeferredArticleList>
+      />
     );
   }
 

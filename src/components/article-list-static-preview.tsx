@@ -5,7 +5,7 @@ import { markAllArticlesReadFormAction, setArticleViewPreferenceAction } from "@
 import type { ArticleFilter, ArticleListItem } from "@/lib/data/articles";
 import { CATEGORIES, getCategoryMeta, type CategoryId } from "@/lib/categories";
 import { ARTICLE_PAGE_SIZE_OPTIONS, HOME_STATIC_PREVIEW_LIMIT, type ArticlePageSize } from "@/lib/article-feed-constants";
-import { ArticleListControlsSkeleton } from "@/components/article-list-skeleton";
+import { ArticleListCardsSkeleton, ArticleListControlsSkeleton } from "@/components/article-list-skeleton";
 
 type StaticSourceOption = { id: string; label: string; faviconUrl?: string | null };
 
@@ -213,7 +213,10 @@ export function ArticleListStaticPreview({
           ))}
         </ul>
       ) : (
-        <div className="skeleton" style={{ width: "100%", height: 180, borderRadius: 12 }} />
+        <div data-static-preview-empty="true" aria-busy="true" aria-label="글 목록을 불러오는 중">
+          <p className="article-loading-notice" role="status">글 목록을 불러오고 있어요…</p>
+          <ArticleListCardsSkeleton view={initialView} />
+        </div>
       )}
     </div>
   );
