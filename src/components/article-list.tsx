@@ -10,11 +10,10 @@ import { ExpandableSearch } from "./expandable-search";
 import { ReadAllControls } from "./read-all-controls";
 import { ScrollToTopButton } from "./scroll-to-top-button";
 import { PaginationControls } from "./pagination-controls";
-import { CategoryFilterChips } from "./category-filter-chips";
 import { trackArticleSearchCompleted } from "@/lib/analytics";
 import { loadArticlesAction } from "@/app/articles/actions";
 import type { ArticleFilter, ArticleListItem } from "@/lib/data/articles";
-import type { CategoryId } from "@/lib/categories";
+import { CATEGORIES, type CategoryId } from "@/lib/categories";
 import { ARTICLE_PAGE_SIZE_OPTIONS, ARTICLE_VIEW_COOKIE, type ArticlePageSize } from "@/lib/article-feed-constants";
 
 const SEARCH_DEBOUNCE_MS = 400;
@@ -367,12 +366,6 @@ export function ArticleList({
           setPage(1);
           updateUrl(value, sourceId, category);
         }} />
-        <div className="article-topic-controls">
-          <CategoryFilterChips
-            selectedCategory={category}
-            onSelectCategory={handleCategoryChange}
-          />
-        </div>
         <div className={`article-search-shell${searchExpanded ? " search-expanded" : ""}`}>
           <ExpandableSearch value={query} onValueChange={handleQueryChange} onSubmit={handleSearchSubmit}
             expanded={searchExpanded} onExpandedChange={setSearchExpanded} />
@@ -400,6 +393,19 @@ export function ArticleList({
             setPage(1);
             updateUrl(filter, value, category);
           }} />
+          <label className={`article-category-select${category !== "all" ? " is-filtered" : ""}`}>
+            <select
+              aria-label="글 주제 선택"
+              value={category}
+              onChange={(event) => handleCategoryChange(event.target.value as CategoryId)}
+            >
+              {CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.id === "all" ? "전체 주제" : cat.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="article-page-size-select">
             <select
               aria-label="한 페이지에 표시할 글 수"
@@ -428,8 +434,8 @@ export function ArticleList({
             onSelectCategory={handleCategoryChange}
             priority={index === 0 && !deferFirstThumbnail}
             thumbnailSizes={view === "list"
-              ? "(max-width: 640px) 88px, 120px"
-              : "(max-width: 420px) calc(100vw - 58px), (max-width: 640px) calc((100vw - 96px) / 2), calc((min(100vw, 720px) - 174px) / 3)"}
+              ? "(max-width: 640px) 88px, 144px"
+              : "(max-width: 420px) calc(100vw - 58px), (max-width: 640px) calc((100vw - 96px) / 2), 360px"}
           />
         ))}
       </ul>}
