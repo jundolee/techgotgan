@@ -37,6 +37,7 @@
   line-height: 1.22;
   letter-spacing: -0.03em;
   word-break: keep-all;
+  text-wrap: balance;
 }
 
 .heroSubrow {
