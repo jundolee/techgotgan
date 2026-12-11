@@ -17,6 +17,13 @@ body {
 }
 
 .article-summary-copy { color: var(--seed-color-fg-neutral, #252525); font-size: 15px; line-height: 1.43; overflow-wrap: anywhere; }
+.technology-hub-article-excerpt {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
 .article-summary-copy p { margin: 0; }
 .article-summary-copy ul { margin: 1px 0 0; padding-left: 1.2em; }
 .article-summary-copy li { padding-left: 1px; }
