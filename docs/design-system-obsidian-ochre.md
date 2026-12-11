@@ -68,9 +68,9 @@
 ## 4. 레이아웃 & 반응형 규칙
 
 - **공통 컨테이너 (`.app-shell`)**: `width: 100%; max-width: none; padding: 20px clamp(20px, 3.5vw, 56px) 80px;` (모바일 `<=640px`: `padding: 14px 14px ...`)
-- **카드 그리드 (`.article-card-grid`)**: `grid-template-columns: repeat(auto-fill, minmax(308px, 1fr)); gap: 20px;`
-  - 1440px PC: 4열 / 1920px PC: 5열 / 1024px: 3열 / `<=640px`: 2열 / `<=420px`: 1열
-- **리스트 보기 (`.article-card-grid.is-list-view`)**: `>1180px` 2열 가로 카드(`gap: 16px`), `<=1180px` 1열(`gap: 14px`)
+- **카드 그리드 (`.article-card-grid`)**: `grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 20px;` (`<=680px`에서 `gap: 14px`로 축소해 `641px`까지 1열 바운스 없이 2열 유지)
+  - 1440px PC: 4열 / 1920px PC: 5열 / 1024px: 3열 / `421px–640px`: 2열 세로 스택 카드 / `<=420px`: 1열 컴팩트 가로 카드(`88px` 우측 썸네일)
+- **리스트 보기 (`.article-card-grid.is-list-view`)**: `>1180px` 2열 가로 카드(`gap: 16px`), `<=1180px` 1열(`gap: 14px`, `<=640px` `gap: 12px` 및 `88px` 우측 썸네일)
 - **아티클 상세 페이지 (`/articles/[id]`)**: `max-width: 920px` 중앙 화이트 시트 + `--nb-border` + `--nb-ledge-md`
 
 ---
@@ -80,9 +80,11 @@
 1. **오픈 헤더 (`src/components/page-header.tsx`)**:
    - 테두리 박스 없이 캔버스 위에 직접 배치하고 하단 `1px` 헤어라인만 유지합니다.
    - 데스크탑(`>900px`)에서는 `기업 블로그 · 주간 큐레이션 · 기술별 글 · 문제 해결 사례 · 더보기 ⌄`를 가로 메뉴로 통합하고, `<=900px`에서는 `둘러보기 ⌄` 드롭다운으로 자동 전환합니다.
-2. **피드 2단 컨트롤 (`src/components/article-list.tsx`)**:
-   - **1행**: 상태 탭 바(`모든 글 / 읽지 않은 글 / 읽은 글 / 저장한 글`, 화이트 배경 + `--nb-border` + `--nb-ledge-sm`, 선택 탭 `#111214` 솔리드 필) + 우측 검색 버튼(동일 `46px` 높이·렛지).
-   - **2행**: 보더 없는 틴트 툴바(`[보기 전환] · [전체 블로그 ⌄] · [전체 주제 ⌄] · [30개 ⌄]` + 우측 `모두 읽음`).
+2. **피드 2단 컨트롤 (`src/components/article-list.tsx`, `src/components/article-list-static-preview.tsx`)**:
+   - **1행**: 상태 탭 바(`모든 글 / 읽지 않은 글 / 읽은 글 / 저장한 글`, 화이트 배경 + `--nb-border` + `--nb-ledge-sm`, 선택 탭 `#111214` 솔리드 필) + 우측 검색 버튼(데스크탑 동일 `46px` 높이·`14px` 라운드, 모바일 `<=640px` 동일 `44px` 높이·`12px` 라운드 및 `font-size: 13px; padding: 4px 4px` 1줄 배치).
+   - **2행**: 보더 없는 틴트 툴바(`[보기 전환] · [전체 블로그 ⌄] · [전체 주제 ⌄] · [30개 ⌄]` + 우측 `모두 읽음`). `>600px`에서는 단일 행(`flex-wrap: nowrap`)을 유지하고, `<=600px`에서는 2단 CSS Grid로 전환해 1행에 `[보기 전환]`(좌)·`모두 읽음`(우), 2행에 확장된 `[전체 블로그 ⌄]`·`[전체 주제 ⌄]`·`[30개 ⌄]`를 고르게 배치합니다.
 3. **아티클 카드 (`src/components/article-row.tsx`)**:
-   - `--nb-surface` + `--nb-border` + `--nb-ledge-md`, 호버 시 `translateY(-2px)` + `--nb-ledge-lg` + 제목 오커 밑줄.
+   - 카드 뷰와 리스트 뷰 모두 `--nb-surface` + `--nb-border` + `--nb-ledge-md` 기본 스타일과 호버(`translateY(-2px)` + `rgba(17, 18, 20, 0.38)` 보더 + `--nb-ledge-lg` + 제목 오커 밑줄) 및 읽음 상태(`.is-read`: `--nb-surface-muted` + `rgba(17, 18, 20, 0.12)` 보더 + `0 1px 0 rgba(17, 18, 20, 0.08)`)를 동일하게 공유합니다.
+   - 카드 상단 메타(`.article-row-meta`)는 카드/리스트 뷰 모두 단일 행 플렉스(`min-height: 36px`)로 통일하며, 출처 배지는 말줄임(`min-width: 0; overflow: hidden;`)으로 축소되고 카테고리·액션 영역은 고정 폭을 유지합니다.
+   - 썸네일(`.article-row-thumb-aspect img`)은 `object-fit: contain !important`와 `var(--nb-surface-muted)` 배경 + `1px solid rgba(17, 18, 20, 0.08)` 프레임을 적용해 기술 블로그 OG 배너·로고 텍스트 잘림을 방지합니다.
    - 출처/카테고리 배지(`.article-row-meta .seed-badge__root`)는 보더와 인셋 섀도우를 제거한 차분한 모노크롬 필로 통일합니다.
