@@ -208,7 +208,7 @@ export function ArticleListStaticPreview({
               priority={index === 0 && !deferFirstThumbnail}
               thumbnailSizes={initialView === "list"
                 ? "(max-width: 640px) 88px, 148px"
-                : "(max-width: 420px) 96px, (max-width: 640px) calc((100vw - 40px) / 2), (max-width: 1024px) calc((100vw - 80px) / 2), 400px"}
+                : "(max-width: 520px) calc(100vw - 28px), (max-width: 640px) calc((100vw - 40px) / 2), (max-width: 1024px) calc((100vw - 80px) / 2), 400px"}
             />
           ))}
         </ul>
