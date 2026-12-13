@@ -11,6 +11,15 @@ async function main() {
   const client = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
     auth: { persistSession: false }, global: { fetch: createSupabaseServiceFetch(key) },
   });
+  if (process.env.MORNING_TASK === "pause-retired-devocean") {
+    const result = await client.from("sources").update({is_active:false})
+      .eq("id",dev).eq("site_url","https://devocean.sk.com/blog/index.do")
+      .eq("feed_type","scrape").is("feed_url",null).eq("is_active",true)
+      .eq("last_success_at","2026-11-29T22:16:50.802Z")
+      .not("last_error","is",null).select("id").single();
+    if (result.error || result.data?.id !== dev) throw new Error("Retirement guard failed");
+    console.log("Paused retired DEVOCEAN");
+  }
   const {data, error} = await client.from("sources").select("id,is_active,site_url,feed_url,feed_type,last_checked_at,last_success_at,last_error,cron_shard");
   if (error || !data) throw new Error("Source check failed");
   const active = data.filter(s => s.is_active);
