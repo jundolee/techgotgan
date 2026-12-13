@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CRON_SHARD_COUNT, kstDayStart, sourceShard } from "../src/lib/ingestion/cron-sharding.ts";
+import { CRON_SHARD_COUNT, ingestionCycleStart, needsIngestion, sourceShard } from "../src/lib/ingestion/cron-sharding.ts";
 import {
   getIngestionSweepPlan,
   isCompletedWithRecordedSourceFailures,
@@ -23,9 +23,18 @@ test("every source has one stable shard in the configured range", () => {
   assert.equal(seen.size, CRON_SHARD_COUNT);
 });
 
-test("KST day starts at 15:00 UTC on the previous calendar day", () => {
-  assert.equal(kstDayStart(new Date("2026-09-22T14:59:59Z")), "2026-09-21T15:00:00.000Z");
-  assert.equal(kstDayStart(new Date("2026-09-22T15:00:00Z")), "2026-09-22T15:00:00.000Z");
+test("delayed midnight retries cannot consume the next 07:15 KST sweep", () => {
+  const midnight = "2026-12-12T15:08:37.503+00:00";
+  const previous = "2026-12-11T22:15:00.000Z";
+  const current = "2026-12-12T22:15:00.000Z";
+  assert.equal(ingestionCycleStart(new Date(midnight)), previous);
+  assert.equal(ingestionCycleStart(new Date("2026-12-12T22:14:59.999Z")), previous);
+  assert.equal(ingestionCycleStart(new Date(current)), current);
+  assert.equal(ingestionCycleStart(new Date("2027-01-01T01:00Z")), "2026-12-31T22:15:00.000Z");
+  assert.equal(needsIngestion(midnight, previous), false);
+  assert.equal(needsIngestion(midnight, current), true);
+  assert.equal(needsIngestion("2026-12-13T07:15:00+09:00", current), false);
+  assert.equal(needsIngestion(null, current), true);
 });
 
 test("a shard with fully attempted, recorded publisher failures is partial rather than infrastructure failure", () => {

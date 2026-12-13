@@ -7,7 +7,7 @@ import { CATEGORIES, getCategoryMeta, type CategoryId } from "@/lib/categories";
 import { ARTICLE_PAGE_SIZE_OPTIONS, HOME_STATIC_PREVIEW_LIMIT, type ArticlePageSize } from "@/lib/article-feed-constants";
 import { ArticleListCardsSkeleton, ArticleListControlsSkeleton } from "@/components/article-list-skeleton";
 
-type StaticSourceOption = { id: string; label: string; faviconUrl?: string | null };
+import type { SourceOption as StaticSourceOption } from "@/lib/source-selection";
 
 const STATIC_FILTERS: { value: ArticleFilter; label: string }[] = [
   { value: "all", label: "모든 글" },
@@ -18,7 +18,7 @@ const STATIC_FILTERS: { value: ArticleFilter; label: string }[] = [
 
 function browseHref(filter: ArticleFilter, sourceId: string, category: CategoryId, pageSize: ArticlePageSize) {
   const params = new URLSearchParams();
-  if (filter !== "unread") params.set("filter", filter);
+  params.set("filter", filter);
   if (sourceId !== "all") params.set("source", sourceId);
   if (category !== "all") params.set("category", category);
   if (pageSize !== 30) params.set("pageSize", String(pageSize));
@@ -102,7 +102,7 @@ function StaticBulkControls({
                 href={browseHref(filter, source.id, category, pageSize)}
                 aria-current={sourceId === source.id ? "page" : undefined}
               >
-                {source.label}
+                {source.label}{source.active === false ? " (아카이브)" : ""}
               </a>
             ))}
           </div>
@@ -175,14 +175,7 @@ export function ArticleListStaticPreview({
   initialPageSize: ArticlePageSize;
   deferFirstThumbnail: boolean;
 }) {
-  const visibleArticles = articles.filter((article) => {
-    if (initialFilter === "unread" && article.is_read) return false;
-    if (initialFilter === "read" && !article.is_read) return false;
-    if (initialFilter === "favorite" && !article.is_favorite) return false;
-    if (initialSourceId !== "all" && article.source?.id !== initialSourceId) return false;
-    if (initialCategory !== "all" && article.category !== initialCategory) return false;
-    return true;
-  }).slice(0, Math.min(HOME_STATIC_PREVIEW_LIMIT, initialPageSize));
+  const visibleArticles = articles.slice(0, Math.min(HOME_STATIC_PREVIEW_LIMIT, initialPageSize));
 
   return (
     <div>

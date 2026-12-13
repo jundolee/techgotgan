@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { loadArticleFeedAction } from "@/app/articles/actions";
+import type { SourceOption } from "@/lib/source-selection";
+import type { FeedPage } from "@/lib/feed-page";
 import type { ArticleFilter } from "@/lib/data/articles";
 import type { CategoryId } from "@/lib/categories";
 import { ArticleListSkeleton } from "@/components/article-list-skeleton";
 import type { ArticlePageSize } from "@/lib/article-feed-constants";
 
-type DeferredArticleListProps = {
+type DeferredArticleListProps = FeedPage & {
+  sources: SourceOption[];
+  initialPage: number;
   initialFilter: ArticleFilter;
   initialSourceId: string;
   initialCategory: CategoryId;
@@ -21,7 +24,6 @@ type DeferredArticleListProps = {
 
 type ArticleListComponent = (typeof import("@/components/article-list"))["ArticleList"];
 type LoadedFeed = {
-  feed: Awaited<ReturnType<typeof loadArticleFeedAction>>;
   ArticleList: ArticleListComponent;
 };
 
@@ -52,7 +54,7 @@ function getPendingArticleTitle(anchor: HTMLAnchorElement): string {
 export function DeferredArticleList({ deferFirstThumbnail, children, ...props }: DeferredArticleListProps) {
   const pathname = usePathname();
   const [loaded, setLoaded] = useState<LoadedFeed | null>(null);
-  const feed = loaded?.feed ?? null;
+  const feed = loaded;
   const [loadFailed, setLoadFailed] = useState(false);
   const [hasOpenControlMenu, setHasOpenControlMenu] = useState(false);
   const [pendingArticleOpen, setPendingArticleOpen] = useState<PendingArticleOpen | null>(null);
@@ -69,13 +71,8 @@ export function DeferredArticleList({ deferFirstThumbnail, children, ...props }:
     loadStartedRef.current = true;
     setLoadFailed(false);
 
-    void Promise.all([
-      loadArticleFeedAction(),
-      import("@/components/article-list"),
-    ])
-      .then(([loadedFeed, articleListModule]) => {
-        setLoaded({ feed: loadedFeed, ArticleList: articleListModule.ArticleList });
-      })
+    void import("@/components/article-list")
+      .then(({ ArticleList }) => setLoaded({ ArticleList }))
       .catch(() => {
         loadStartedRef.current = false;
         window.__techgotganPendingArticlePath = undefined;
@@ -194,8 +191,6 @@ export function DeferredArticleList({ deferFirstThumbnail, children, ...props }:
     const InteractiveArticleList = loaded.ArticleList;
     return (
       <InteractiveArticleList
-        articles={loaded.feed.articles}
-        sources={loaded.feed.sources}
         {...props}
         deferFirstThumbnail={deferFirstThumbnail}
       />
