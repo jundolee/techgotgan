@@ -1,3 +1,4 @@
+import { conditionalHeaders, responseValidators } from "./feed-validators";
 import { getProxyUpstreamUserAgent, isBlockedDomain } from "./feed-proxy";
 
 const MAX_RESPONSE_BYTES = 10 * 1024 * 1024;
@@ -76,12 +77,18 @@ export async function handleRssProxyRequest(
   const rawUrl = new URL(request.url).searchParams.get("url");
   if (!rawUrl || rawUrl.length > 2048 || !isAllowedTarget(rawUrl)) return emptyResponse(403);
 
+  const conditions = conditionalHeaders({
+    etag: request.headers.get("if-none-match") ?? undefined,
+    lastModified: request.headers.get("if-modified-since") ?? undefined,
+  });
   let target = new URL(rawUrl);
   for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
     let upstream: Response;
     try {
       upstream = await upstreamFetch(target, {
         headers: {
+          // Redirects may lead to an entirely different publisher.
+          ...(redirectCount === 0 ? conditions : {}),
           "User-Agent": getProxyUpstreamUserAgent(target.toString()),
           Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html, image/*, */*",
         },
@@ -106,6 +113,9 @@ export async function handleRssProxyRequest(
       }
     }
 
+    if (upstream.status === 304) {
+      return emptyResponse(redirectCount === 0 && Object.keys(conditions).length ? 304 : 502);
+    }
     if (!upstream.ok) {
       await upstream.body?.cancel();
       return emptyResponse(upstream.status);
@@ -116,6 +126,7 @@ export async function handleRssProxyRequest(
       return new Response(body.buffer as ArrayBuffer, {
         status: 200,
         headers: {
+          ...(redirectCount === 0 ? responseValidators(upstream.headers) : {}),
           "Content-Type": upstream.headers.get("content-type") ?? "application/octet-stream",
           "Cache-Control": "private, no-store",
           "X-Content-Type-Options": "nosniff",

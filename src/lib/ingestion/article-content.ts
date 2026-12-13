@@ -50,7 +50,7 @@ type TargetResolution =
   | { blockedReason: string }
   | { failedReason: string };
 
-async function resolvePublicTarget(rawUrl: string): Promise<TargetResolution> {
+export async function resolvePublicTarget(rawUrl: string): Promise<TargetResolution> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -177,10 +177,10 @@ async function requestPinnedUrl(rawUrl: string, deadline: number): Promise<Singl
   });
 }
 
-async function fetchHtmlWithSafeRedirects(rawUrl: string): Promise<Buffer> {
+export async function fetchHtmlWithSafeRedirects(rawUrl: string, timeoutMs = FETCH_TIMEOUT_MS): Promise<Buffer> {
   const shouldUseProxy = isBlockedDomain(rawUrl) && Boolean(process.env.RSS_PROXY_URL);
   let currentUrl = shouldUseProxy ? getProxiedUrl(rawUrl) : rawUrl;
-  const deadline = Date.now() + FETCH_TIMEOUT_MS;
+  const deadline = Date.now() + timeoutMs;
   for (let redirects = 0; redirects <= 3; redirects += 1) {
     try {
       const result = await requestPinnedUrl(currentUrl, deadline);

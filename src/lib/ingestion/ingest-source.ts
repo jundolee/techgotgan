@@ -1,8 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { parseFeed } from "./parse-feed";
+import { parseFeed, type ParsedFeed } from "./parse-feed";
+import { getFeedValidator, setFeedValidator, type FeedValidator } from "./feed-validators";
 import { scrapeSource } from "./scrape-source";
 import { canonicalizeUrl } from "./dedup";
-import { fetchOgImage } from "./fetch-og-image";
 import { mirrorThumbnail } from "@/lib/storage/thumbnails";
 import { isThumbnailMirroringEnabled } from "@/lib/storage/thumbnail-policy";
 import { classifyArticlesBatch } from "./category-classifier";
@@ -145,11 +145,15 @@ export async function processInsertedArticleMetadata(
 }
 
 export async function fetchArticlesForSource(source: SourceRow, signal?: AbortSignal): Promise<NormalizedArticle[]> {
+  return (await fetchSourceFeed(source, signal)).articles;
+}
+
+async function fetchSourceFeed(source: SourceRow, signal?: AbortSignal, validator?: FeedValidator): Promise<ParsedFeed> {
   if ((source.feed_type === "rss" || source.feed_type === "atom") && source.feed_url) {
-    return (await parseFeed(source.feed_url, signal)).articles;
+    return parseFeed(source.feed_url, signal, validator);
   }
   if (source.feed_type === "scrape" && source.scrape_config) {
-    return scrapeSource(source.site_url, source.scrape_config, signal);
+    return { title: null, articles: await scrapeSource(source.site_url, source.scrape_config, signal) };
   }
   throw new Error(`소스(${source.id})의 수집 방식을 결정할 수 없습니다 (feed_type=${source.feed_type})`);
 }
@@ -161,24 +165,34 @@ export async function fetchArticlesForSource(source: SourceRow, signal?: AbortSi
  *  - unique(canonical_url): 서로 다른 소스(예: 원본 블로그 + 큐레이션 사이트)가 같은 글을 가리킬 때 중복 방지
  * 두 제약 중 하나라도 걸리면(23505) 실패로 보지 않고 "중복으로 건너뜀"으로 처리한다.
  *
- * 글마다 og:image 조회(최대 5초)와 썸네일 미러링(최대 15초)이 붙는데, 예전엔 이걸 글 하나씩
- * 순차 처리했다 — 새 글이 많은 소스 하나가 배치(hop) 안에 섞이면 그 소스만으로 크론의 60초
- * 제한(maxDuration)을 넘겨 FUNCTION_INVOCATION_TIMEOUT으로 통째로 죽고, 그러면 다음 홉을 잇는
- * after() 콜백 자체가 실행될 기회조차 없어 self-chaining이 조용히 끊기는 문제가 있었다(실제
- * 배포본에서 504로 재현·확인, docs/decisions.md 2026-08-14 참고). 새 글 누락을 막기 위해 피드의
- * 모든 글을 처리하되, DB/이미지 요청은 작은 동시성 상한을 두어 CPU와 외부 요청 피크를 제한한다.
+ * 피드에서 얻지 못한 썸네일은 별도 작업에서 보완한다. 원문 응답 속도가 새 글 저장을 막지 않도록 한다.
  */
 export async function ingestSource(
   supabase: SupabaseClient,
   source: SourceRow,
   signal?: AbortSignal,
 ): Promise<{ found: number; inserted: number; duplicates: number }> {
-  const articles = await withSourceStageTiming(
+  const { articles, validator, notModified } = await withSourceStageTiming(
     source.id,
     "fetch_feed",
-    () => fetchArticlesForSource(source, signal),
-    (result) => ({ articles: result.length }),
+    () => fetchSourceFeed(source, signal, getFeedValidator(source.id)),
+    (result) => ({ articles: result.articles.length, notModified: Boolean(result.notModified) }),
   );
+  // On a partial write, the next sweep still needs the full feed for dedup and
+  // summary queue reconciliation. Publish the validator only after all writes.
+  const result = await storeSourceArticles(supabase, source, articles, signal);
+  signal?.throwIfAborted();
+  setFeedValidator(source.id, validator);
+  if (notModified) console.info(JSON.stringify({ event: "feed_not_modified", sourceId: source.id }));
+  return result;
+}
+
+async function storeSourceArticles(
+  supabase: SupabaseClient,
+  source: SourceRow,
+  articles: NormalizedArticle[],
+  signal?: AbortSignal,
+) {
   if (articles.length === 0) {
     return { found: 0, inserted: 0, duplicates: 0 };
   }
@@ -203,8 +217,7 @@ export async function ingestSource(
     )
   );
 
-  // Check both unique keys before requesting og:image or inserting. Repeated feed entries
-  // are common, so avoid fetching each old article's page just to discover a 23505 afterward.
+  // Check both unique keys before inserting repeated feed entries.
   await withSourceStageTiming(source.id, "read_existing_articles", () =>
     mapWithConcurrency(candidateBatches, 2, async (batch) => {
       const [dedupRows, canonicalRows] = await Promise.all([
@@ -281,9 +294,7 @@ export async function ingestSource(
       newCandidates,
       ARTICLE_CONCURRENCY,
       async ({ article: a, index, canonicalUrl }) => {
-        // RSS 필드/thumbnailSelector로 못 찾았을 때만 원문 페이지의 og:image를 한 번 더 시도한다 —
-        // 소스마다 thumbnailSelector를 신경 쓰지 않아도 대부분의 사이트가 공유하는 메타 태그로 커버된다.
-        const thumbnailUrl = a.thumbnailUrl ?? (await fetchOgImage(a.url));
+        const thumbnailUrl = a.thumbnailUrl;
 
         // category/tags는 DB 기본값('general'/'{}')으로 두고, 새로 삽입된 글만 아래에서 분류해 채운다.
         const { data: insertedRow, error } = await supabase

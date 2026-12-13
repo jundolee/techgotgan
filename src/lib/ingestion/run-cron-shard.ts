@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ingestSource, type SourceRow } from "@/lib/ingestion/ingest-source";
-import { kstDayStart } from "@/lib/ingestion/cron-sharding";
+import { ingestionCycleStart, needsIngestion } from "@/lib/ingestion/cron-sharding";
 import {
   getIngestionErrorMessage,
   IngestionSourceTimeoutError,
@@ -88,10 +88,9 @@ async function ingestOne(client: Client, source: SourceWithCheck): Promise<Sourc
   }
 }
 
-export async function runCronShard(shard: number, sweep: "first" | "retry"): Promise<Response> {
+export async function runCronShard(shard: number, sweep: "first" | "retry", cycleStart = ingestionCycleStart(new Date())): Promise<Response> {
   const client = createServiceClient();
   const startedAt = Date.now();
-  const todayStart = kstDayStart(new Date());
   const candidates: SourceWithCheck[] = [];
 
   for (let offset = 0; ; offset += PAGE_SIZE) {
@@ -109,7 +108,7 @@ export async function runCronShard(shard: number, sweep: "first" | "retry"): Pro
     }
     const page = (data ?? []) as SourceWithCheck[];
     candidates.push(...page.filter((source) =>
-      !source.last_success_at || source.last_success_at < todayStart
+      needsIngestion(source.last_success_at, cycleStart)
     ));
     if (page.length < PAGE_SIZE) break;
   }
@@ -141,7 +140,7 @@ export async function runCronShard(shard: number, sweep: "first" | "retry"): Pro
     console.error(`Cron ${sweep} shard ${shard} incomplete: ${remaining.length} sources were not attempted`);
   }
   return Response.json({
-    ok, sweep, shard, todayStart, selected: candidates.length,
+    ok, sweep, shard, todayStart: cycleStart, selected: candidates.length,
     attempted: summaries.length, succeeded: summaries.length - failures.length,
     failed: failures.length, recordedSourceFailures, infrastructureFailures, remaining, summaries,
   }, { status: ok ? 200 : 503 });

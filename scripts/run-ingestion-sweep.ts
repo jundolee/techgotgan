@@ -1,3 +1,6 @@
+import { ingestionCycleStart } from "@/lib/ingestion/cron-sharding";
+import { hydrateFeedValidators, snapshotFeedValidators, type FeedValidator } from "@/lib/ingestion/feed-validators";
+import { readMaintenanceJson, writeMaintenanceJson } from "./maintenance-storage";
 import { setTimeout as delay } from "node:timers/promises";
 import { runCronShard } from "@/lib/ingestion/run-cron-shard";
 import {
@@ -20,13 +23,23 @@ async function main() {
     return;
   }
 
+  const cycleStart = ingestionCycleStart(new Date());
+  console.log("Ingestion cycle", cycleStart);
+  let previous: Record<string, FeedValidator> | undefined;
+  try {
+    previous = await readMaintenanceJson<Record<string, FeedValidator>>("validators.json") ?? {};
+    hydrateFeedValidators(previous);
+  } catch {
+    console.warn("::warning::Could not load feed validators. Running full requests.");
+  }
+
   let failedShards = 0;
   let partialShards = 0;
   let attemptedSources = 0;
   let succeededSources = 0;
   let recordedSourceFailures = 0;
   for (const shard of plan.shards) {
-    const response = await runCronShard(shard, plan.sweep);
+    const response = await runCronShard(shard, plan.sweep, cycleStart);
     const result = await response.json() as IngestionShardResult;
     const successfulShard = isSuccessfulIngestionShardResult(result, response.status);
     const completedWithSourceFailures = isCompletedWithRecordedSourceFailures(result, response.status);
@@ -57,6 +70,17 @@ async function main() {
     }));
 
     if (shard < plan.shards.length - 1) await delay(delayBetweenShards);
+  }
+  if (previous && attemptedSources) {
+    const validators = snapshotFeedValidators();
+    console.log("Conditional feed validators", Object.keys(validators).length);
+    if (JSON.stringify(previous) !== JSON.stringify(validators)) {
+      try {
+        await writeMaintenanceJson("validators.json", validators);
+      } catch {
+        console.warn("::warning::Could not save feed validators. Previous validators retained.");
+      }
+    }
   }
   if (partialShards > 0) {
     console.warn(`${recordedSourceFailures} source failure(s) were recorded in the database across ${partialShards} completed shard(s)`);

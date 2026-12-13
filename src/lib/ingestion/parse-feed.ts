@@ -2,7 +2,7 @@ import Parser from "rss-parser";
 import * as cheerio from "cheerio";
 import type { NormalizedArticle } from "./types";
 import { computeDedupKey } from "./dedup";
-import { INGESTION_USER_AGENT } from "./user-agent";
+import { conditionalHeaders, responseValidators, type FeedValidator } from "./feed-validators";
 import {
   getProxyFetchOptions,
   getProxyUpstreamUserAgent,
@@ -13,49 +13,62 @@ import {
   isSslError,
 } from "./feed-proxy";
 
-// d2.naver.com/d2.atom처럼 Accept 헤더가 없으면 406(Not Acceptable)으로 거부하는 서버가 있어
-// (discoverFeed의 fetchText는 Accept:*/*를 이미 보내 문제없이 통과했지만, rss-parser 기본값에는
-// 없었음) 명시적으로 지정해 같은 문제를 피한다 (docs/decisions.md 참고).
-function createParser(signal?: AbortSignal, userAgent = INGESTION_USER_AGENT): Parser {
-  const requestTimeoutSignal = AbortSignal.timeout(10_000);
-  const requestSignal = signal
-    ? AbortSignal.any([signal, requestTimeoutSignal])
-    : requestTimeoutSignal;
-  return new Parser({
-    timeout: 10_000,
-    requestOptions: { signal: requestSignal },
-    headers: {
-      "User-Agent": userAgent,
-      Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
-    },
-  });
-}
+// Fetch separately from rss-parser so a 304 never reaches the XML parser.
+// A validator belongs to one source, transport and final URL only.
+async function parseUrl(sourceUrl: string, requestUrl: string, signal?: AbortSignal, previous?: FeedValidator) {
+  const proxy = isRssProxyUrl(requestUrl) ? getProxyFetchOptions(requestUrl) : null;
+  const timeout = AbortSignal.timeout(10_000);
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  let target = new URL(requestUrl);
+  if (target.protocol !== "https:" && target.protocol !== "http:") throw new Error("Invalid feed protocol");
+  let redirects = 0;
+  let validator = previous?.requestUrl === requestUrl ? previous : undefined;
+  while (true) {
+    const finalUrl = target.href;
+    const matching = validator?.finalUrl === finalUrl ? validator : undefined;
+    const response = await fetch(finalUrl, {
+      cache: "no-store",
+      redirect: "manual",
+      headers: {
+        "User-Agent": getProxyUpstreamUserAgent(sourceUrl),
+        Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*",
+        ...proxy?.headers,
+        ...conditionalHeaders(matching),
+      },
+      signal: requestSignal,
+    });
 
-function parseUrl(sourceUrl: string, requestUrl: string, signal?: AbortSignal) {
-  const userAgent = getProxyUpstreamUserAgent(sourceUrl);
-  const parser = createParser(signal, userAgent);
-
-  if (!isRssProxyUrl(requestUrl)) {
-    return parser.parseURL(requestUrl);
-  }
-
-  const proxyOptions = getProxyFetchOptions(requestUrl);
-  const requestTimeoutSignal = AbortSignal.timeout(10_000);
-  const requestSignal = signal
-    ? AbortSignal.any([signal, requestTimeoutSignal])
-    : requestTimeoutSignal;
-  return fetch(requestUrl, {
-    ...proxyOptions,
-    headers: { "User-Agent": userAgent, Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, */*", ...proxyOptions.headers },
-    signal: requestSignal,
-  }).then(async (response) => {
+    if (response.status === 304 && matching) return { feed: null, validator: matching };
     if (!response.ok) {
       await response.body?.cancel();
+      // Broken conditional request implementations must not poison the next sweep.
+      if (matching && response.status === 412) {
+        validator = undefined;
+        continue;
+      }
+      const location = response.headers.get("location");
+      if (!proxy && location && [301, 302, 303, 307, 308].includes(response.status) && redirects++ < 5) {
+        const next = new URL(location, target);
+        if (next.protocol !== "https:" && !(target.protocol === "http:" && next.protocol === "http:")) {
+          throw new Error("Unsafe feed redirect");
+        }
+        target = next;
+        continue;
+      }
       throw new Error(`Status code ${response.status}`);
     }
+
     const bytes = new Uint8Array(await response.arrayBuffer());
-    return parser.parseString(decodeFeedResponseBody(bytes, response.headers.get("content-type")));
-  });
+    const xml = decodeFeedResponseBody(bytes, response.headers.get("content-type"));
+    const feed = await new Parser().parseString(xml);
+    const headers = responseValidators(response.headers);
+    const etag = headers.etag;
+    const lastModified = headers["last-modified"];
+    return {
+      feed,
+      validator: etag || lastModified ? { requestUrl, finalUrl, etag, lastModified } : undefined,
+    };
+  }
 }
 
 export function decodeFeedResponseBody(bytes: Uint8Array, contentType: string | null): string {
@@ -203,36 +216,38 @@ export interface ParsedFeed {
   /** 채널(피드) 제목 — 소스 등록 시 블로그 이름으로 사용 */
   title: string | null;
   articles: NormalizedArticle[];
+  validator?: FeedValidator;
+  notModified?: boolean;
 }
 
 /**
  * RSS/Atom 피드 URL을 받아 목록 메타데이터로 정규화한다. architecture.md 3절 "RSS/Atom 파싱" 참고.
  */
-export async function parseFeed(feedUrl: string, signal?: AbortSignal): Promise<ParsedFeed> {
+export async function parseFeed(feedUrl: string, signal?: AbortSignal, previous?: FeedValidator): Promise<ParsedFeed> {
   const shouldUseProxy = isBlockedDomain(feedUrl);
   const targetUrl = shouldUseProxy ? getProxiedUrl(feedUrl) : feedUrl;
 
-  let feed;
+  let response;
   try {
-    feed = await parseUrl(feedUrl, targetUrl, signal);
+    response = await parseUrl(feedUrl, targetUrl, signal, previous);
   } catch (err) {
     // 1. 프록시 HTTPS 접속 시 SSL 핸드셰이크 오류(Cloudflare 서브도메인 인증서 발급 지연 등) 발생 시 HTTP로 즉시 재시도
     if (targetUrl !== feedUrl && !isRssProxyUrl(targetUrl) && isSslError(err)) {
       const httpUrl = toHttpUrl(targetUrl);
       if (httpUrl) {
         try {
-          feed = await parseUrl(feedUrl, httpUrl, signal);
+          response = await parseUrl(feedUrl, httpUrl, signal, previous);
         } catch {
           // HTTP 시도도 실패하면 다음 폴백 진행
         }
       }
     }
 
-    if (!feed) {
+    if (!response) {
       if (targetUrl !== feedUrl) {
         // 프록시 호출이 실패한 경우(예: 사내망 방화벽의 workers.dev 차단 등) 원본 URL로 폴백 시도
         try {
-          feed = await parseUrl(feedUrl, feedUrl, signal);
+          response = await parseUrl(feedUrl, feedUrl, signal, previous);
         } catch {
           throw err;
         }
@@ -241,11 +256,11 @@ export async function parseFeed(feedUrl: string, signal?: AbortSignal): Promise<
         const fallbackUrl = getProxiedUrl(feedUrl);
         if (fallbackUrl !== feedUrl) {
           try {
-            feed = await parseUrl(feedUrl, fallbackUrl, signal);
+            response = await parseUrl(feedUrl, fallbackUrl, signal, previous);
           } catch (proxyErr) {
             const httpUrl = isRssProxyUrl(fallbackUrl) ? null : toHttpUrl(fallbackUrl);
             if (httpUrl) {
-              feed = await parseUrl(feedUrl, httpUrl, signal);
+              response = await parseUrl(feedUrl, httpUrl, signal, previous);
             } else {
               throw proxyErr;
             }
@@ -258,6 +273,9 @@ export async function parseFeed(feedUrl: string, signal?: AbortSignal): Promise<
       }
     }
   }
+
+  const { feed, validator } = response;
+  if (!feed) return { title: null, articles: [], notModified: true, validator };
 
   const articles = (feed.items ?? [])
     .filter((item) => item.link && item.title)
@@ -278,5 +296,5 @@ export async function parseFeed(feedUrl: string, signal?: AbortSignal): Promise<
       } satisfies NormalizedArticle;
     });
 
-  return { title: feed.title?.trim() || null, articles };
+  return { title: feed.title?.trim() || null, articles, validator };
 }

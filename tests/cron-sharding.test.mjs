@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { CRON_SHARD_COUNT, kstDayStart, sourceShard } from "../src/lib/ingestion/cron-sharding.ts";
+import { CRON_SHARD_COUNT, ingestionCycleStart, needsIngestion, sourceShard } from "../src/lib/ingestion/cron-sharding.ts";
 import {
   getIngestionSweepPlan,
   isCompletedWithRecordedSourceFailures,
@@ -23,9 +23,18 @@ test("every source has one stable shard in the configured range", () => {
   assert.equal(seen.size, CRON_SHARD_COUNT);
 });
 
-test("KST day starts at 15:00 UTC on the previous calendar day", () => {
-  assert.equal(kstDayStart(new Date("2026-09-22T14:59:59Z")), "2026-09-21T15:00:00.000Z");
-  assert.equal(kstDayStart(new Date("2026-09-22T15:00:00Z")), "2026-09-22T15:00:00.000Z");
+test("delayed midnight retries cannot consume the next 07:15 KST sweep", () => {
+  const midnight = "2026-12-12T15:08:37.503+00:00";
+  const previous = "2026-12-11T22:15:00.000Z";
+  const current = "2026-12-12T22:15:00.000Z";
+  assert.equal(ingestionCycleStart(new Date(midnight)), previous);
+  assert.equal(ingestionCycleStart(new Date("2026-12-12T22:14:59.999Z")), previous);
+  assert.equal(ingestionCycleStart(new Date(current)), current);
+  assert.equal(ingestionCycleStart(new Date("2027-01-01T01:00Z")), "2026-12-31T22:15:00.000Z");
+  assert.equal(needsIngestion(midnight, previous), false);
+  assert.equal(needsIngestion(midnight, current), true);
+  assert.equal(needsIngestion("2026-12-13T07:15:00+09:00", current), false);
+  assert.equal(needsIngestion(null, current), true);
 });
 
 test("a shard with fully attempted, recorded publisher failures is partial rather than infrastructure failure", () => {
@@ -97,8 +106,19 @@ test("a shard with fully attempted, recorded publisher failures is partial rathe
   assert.equal(shouldFailIngestionSweep("first", 1, 85, 81), true);
 });
 
-test("GitHub Actions schedules every ingestion shard and keeps the retry sweep", () => {
+test("pg_cron owns all six ingestion dispatches without duplicate GitHub schedules", () => {
   const workflow = readFileSync(new URL("../.github/workflows/techgotgan-maintenance.yml", import.meta.url), "utf8");
+  const sql = readFileSync(new URL("../supabase/operations/techgotgan-ingestion-cron.sql", import.meta.url), "utf8");
+  for (const slot of ["15 22", "15 23", "47 0", "17 1", "17 2", "17 3"]) {
+    assert.ok(sql.includes(`'${slot} * * *'`));
+    assert.ok(!workflow.includes(`cron: "${slot} * * *"`));
+  }
+  for (const task of ["ingest-first", "ingest-retry", "ingest-catchup"]) {
+    assert.ok(workflow.includes(`- ${task}\n`));
+    assert.ok(sql.includes(`dispatch_ingestion_task('${task}')`));
+  }
+  assert.match(workflow, /scripts\/build-discovery-snapshot.ts/);
+  assert.match(workflow, /scripts\/backfill-feed-thumbnails.ts/);
   const first = getIngestionSweepPlan("first");
   const retry = getIngestionSweepPlan("retry");
 
@@ -107,19 +127,12 @@ test("GitHub Actions schedules every ingestion shard and keeps the retry sweep",
   assert.deepEqual(first.shards, Array.from({ length: CRON_SHARD_COUNT }, (_, index) => index));
   assert.equal(first.delayBetweenShards, 180_000);
   assert.equal(retry.delayBetweenShards, 60_000);
-  assert.match(workflow, /cron: "15 22 \* \* \*"/);
-  assert.match(workflow, /cron: "15 23 \* \* \*"/);
   assert.match(workflow, /cron: "45 23 \* \* \*"/);
-  assert.match(workflow, /cron: "47 0 \* \* \*"/);
-  assert.match(workflow, /cron: "17 1 \* \* \*"/);
-  assert.match(workflow, /cron: "17 2 \* \* \*"/);
-  assert.match(workflow, /cron: "17 3 \* \* \*"/);
   assert.match(workflow, /cron: "45 5 \* \* \*"/);
   assert.match(workflow, /cron: "45 11 \* \* \*"/);
   assert.match(workflow, /cron: "45 17 \* \* \*"/);
   assert.match(workflow, /cron: "15 0 \* \* \*"/);
   assert.match(workflow, /cron: "30 0 \* \* \*"/);
-  assert.match(workflow, /task="ingest-catchup"/);
   assert.match(workflow, /steps\.select-task\.outputs\.task == 'ingest-catchup'/);
   const installAndSelect = workflow.split("      - run: npm ci")[1].split("      - name: Run first ingestion sweep")[0];
   assert.doesNotMatch(installAndSelect, /SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY|PINECONE_API_KEY/);

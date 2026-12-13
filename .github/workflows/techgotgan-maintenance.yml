@@ -1,14 +1,9 @@
 name: Techgotgan data maintenance
 
 on:
+  # Ingestion is dispatched exclusively by Supabase pg_cron (see supabase/operations).
   schedule:
-    - cron: "15 22 * * *"
-    - cron: "15 23 * * *"
     - cron: "45 23 * * *"
-    - cron: "47 0 * * *"
-    - cron: "17 1 * * *"
-    - cron: "17 2 * * *"
-    - cron: "17 3 * * *"
     - cron: "45 5 * * *"
     - cron: "45 11 * * *"
     - cron: "45 17 * * *"
@@ -29,6 +24,7 @@ on:
           - summaries
           - embeddings
           - indexnow
+          - refresh-discovery
           - check-maintenance
           - inspect-source-errors
           - repair-d2-source
@@ -41,7 +37,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ (github.event.schedule == '15 22 * * *' || github.event.schedule == '15 23 * * *' || github.event.schedule == '47 0 * * *' || github.event.schedule == '17 1 * * *' || github.event.schedule == '17 2 * * *' || github.event.schedule == '17 3 * * *' || inputs.task == 'ingest-first' || inputs.task == 'ingest-retry' || inputs.task == 'ingest-catchup' || inputs.task == 'backfill-missing-tags') && 'techgotgan-ingestion' || format('techgotgan-maintenance-{0}', github.event.schedule || inputs.task || 'manual') }}
+  group: ${{ (inputs.task == 'refresh-discovery' || inputs.task == 'ingest-first' || inputs.task == 'ingest-retry' || inputs.task == 'ingest-catchup' || inputs.task == 'backfill-missing-tags') && 'techgotgan-ingestion' || format('techgotgan-maintenance-{0}', github.event.schedule || inputs.task || 'manual') }}
   cancel-in-progress: false
 
 jobs:
@@ -67,12 +63,6 @@ jobs:
             task="$MANUAL_TASK"
           else
             case "$EVENT_SCHEDULE" in
-              "15 22 * * *") task="ingest-first" ;;
-              "15 23 * * *") task="ingest-retry" ;;
-              "47 0 * * *") task="ingest-catchup" ;;
-              "17 1 * * *") task="ingest-catchup" ;;
-              "17 2 * * *") task="ingest-catchup" ;;
-              "17 3 * * *") task="ingest-catchup" ;;
               "15 0 * * *") task="embeddings" ;;
               "30 0 * * *") task="indexnow" ;;
               *) task="summaries" ;;
@@ -215,3 +205,17 @@ jobs:
           ORPHAN_THUMBNAIL_EXPECTED_DIGEST: ${{ vars.ORPHAN_THUMBNAIL_EXPECTED_DIGEST }}
           ORPHAN_THUMBNAIL_EXPECTED_INVENTORY_DIGEST: ${{ vars.ORPHAN_THUMBNAIL_EXPECTED_INVENTORY_DIGEST }}
         run: npm run cleanup:orphan-thumbnails
+      - name: Publish technology and source statistics
+        if: ${{ !cancelled() && (startsWith(inputs.task, 'ingest-') || inputs.task == 'refresh-discovery' || inputs.task == 'backfill-missing-tags') }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: npx --no-install tsx --conditions react-server scripts/build-discovery-snapshot.ts
+      - name: Fill missing thumbnails outside the ingestion budget
+        if: ${{ !cancelled() && startsWith(inputs.task, 'ingest-') }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RSS_PROXY_URL: ${{ vars.RSS_PROXY_URL }}
+          RSS_PROXY_TOKEN: ${{ secrets.RSS_PROXY_TOKEN }}
+        run: npx --no-install tsx --conditions react-server scripts/backfill-feed-thumbnails.ts
