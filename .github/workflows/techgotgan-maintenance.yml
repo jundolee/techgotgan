@@ -29,6 +29,7 @@ on:
           - summaries
           - embeddings
           - indexnow
+          - check-morning
           - inspect-source-errors
           - repair-d2-source
           - cleanup-thumbnails-audit
@@ -165,6 +166,14 @@ jobs:
       - name: Skip IndexNow while the public site is unavailable
         if: ${{ steps.select-task.outputs.task == 'indexnow' && vars.INDEXNOW_ENABLED != 'true' }}
         run: echo "IndexNow is disabled until a reachable public sitemap host is configured."
+      - name: Check morning sources
+        if: ${{ steps.select-task.outputs.task == 'check-morning' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RSS_PROXY_URL: ${{ vars.RSS_PROXY_URL }}
+          RSS_PROXY_TOKEN: ${{ secrets.RSS_PROXY_TOKEN }}
+        run: npx --no-install tsx --conditions react-server scripts/check-morning.ts
       - name: Inspect failed source configuration
         if: ${{ steps.select-task.outputs.task == 'inspect-source-errors' }}
         env:
