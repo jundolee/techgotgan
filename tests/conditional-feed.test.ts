@@ -69,7 +69,7 @@ test("conditional fetch retries 412 without validators, never forwards them acro
     }
     assert.equal(request.has("if-none-match"), false);
     assert.equal(request.has("if-modified-since"), false);
-    if (calls === 2) return new Response(null, { status: 302, headers: { location: "https://another.example/feed" } });
+    if (calls === 2) return new Response(null, { status: 302, headers: { location: "http://another.example/feed" } });
     if (calls === 3) return new Response(xml, { headers });
     return new Response(null, { status: 304 });
   });

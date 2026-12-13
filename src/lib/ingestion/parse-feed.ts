@@ -49,7 +49,10 @@ async function parseUrl(sourceUrl: string, requestUrl: string, signal?: AbortSig
       const location = response.headers.get("location");
       if (!proxy && location && [301, 302, 303, 307, 308].includes(response.status) && redirects++ < 5) {
         const next = new URL(location, target);
-        if (next.protocol !== "https:" && !(target.protocol === "http:" && next.protocol === "http:")) {
+        // Legacy Blogger redirects still advertise plain HTTP. Follow the
+        // canonical endpoint over TLS without downgrading a secure request.
+        if (next.protocol === "http:" && target.protocol === "https:") next.protocol = "https:";
+        if (next.protocol !== "https:" && next.protocol !== "http:") {
           throw new Error("Unsafe feed redirect");
         }
         target = next;
