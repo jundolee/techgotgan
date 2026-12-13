@@ -1,3 +1,4 @@
+import { publicEdge } from "./public-edge";
 import "server-only";
 import type { ArticleListItem } from "./articles";
 import type { FeedPage, FeedRequest } from "../feed-page";
@@ -55,16 +56,20 @@ export function buildFeedQuery(request: FeedRequest, userId: string | null) {
 
 export async function getFeedPage(request: FeedRequest, userId: string | null, signal?: AbortSignal): Promise<FeedPage> {
   if (!userId && (request.filter === "read" || request.filter === "favorite")) return { articles: [], total: 0 };
+  if (!userId && !request.query && request.sourceId === "all" && request.category === "all" && request.page === 1) {
+    return publicEdge("landing-" + request.pageSize, 60, () => readPage(request, null, signal));
+  }
+  return readPage(request, userId, signal);
+}
+
+async function readPage(request: FeedRequest, userId: string | null, signal?: AbortSignal): Promise<FeedPage> {
   const host = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = getSupabaseServiceKey();
   if (!host || !key) throw new Error("Missing feed configuration");
   const params = buildFeedQuery(request, userId);
-  // Only the anonymous landing page has a shared cache entry. Arbitrary filter
-  // combinations would consume a separate Worker KV write on each cache miss.
-  const shared = !userId && !request.query && request.sourceId === "all" && request.category === "all" && request.page === 1;
   const response = await fetch(`${host}/rest/v1/articles?${params}`, {
     headers: { ...getSupabaseServiceHeaders(key), Prefer: "count=exact" },
-    ...(shared ? { cache: "force-cache" as const, next: { revalidate: 60, tags: ["articles"] } } : { cache: "no-store" as const }),
+    cache: "no-store",
     signal,
   });
   const total = Number(response.headers.get("content-range")?.split("/")[1]);
@@ -74,7 +79,11 @@ export async function getFeedPage(request: FeedRequest, userId: string | null, s
   return {
     total,
     articles: rows.map(({ reads, saved, ...article }) => ({
-      ...article, is_read: Boolean(reads?.length), is_favorite: Boolean(saved?.length),
+      ...article,
+      // Cards render just a few lines. Keep full text and inline images on detail pages.
+      excerpt: article.excerpt ? Array.from(article.excerpt).slice(0, 220).join("") : null,
+      thumbnail_url: article.thumbnail_url?.startsWith("data:") ? null : article.thumbnail_url,
+      is_read: Boolean(reads?.length), is_favorite: Boolean(saved?.length),
     })),
   };
 }

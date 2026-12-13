@@ -1,3 +1,4 @@
+import { publicEdge } from "../data/public-edge";
 import "server-only";
 import { getSupabaseServiceHeaders, getSupabaseServiceKey } from "./service-key";
 
@@ -65,6 +66,9 @@ export async function fetchCachedRpcFromSupabase<T>(
   params: Record<string, string>,
   cache: { revalidate: number; tags: string[] }
 ): Promise<T> {
+  if ((functionName === "get_public_category_index" || functionName === "get_public_blog_index") && !Object.keys(params).length) {
+    return publicEdge(functionName, 60, () => fetchRpcFromSupabase<T>(functionName, params));
+  }
   return fetchRpcFromSupabase<T>(functionName, params, cache);
 }
 

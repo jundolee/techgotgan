@@ -28,13 +28,20 @@ export const getDiscoverySnapshot = cache(async (): Promise<DiscoverySnapshot | 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = getSupabaseServiceKey();
   if (!url || !key) return null;
+  // Use the local edge cache for validated public aggregates only. KV has
+  // a daily write quota and a miss must never block the directory.
+  const edge = (globalThis.caches as (CacheStorage & { default?: Cache }) | undefined)?.default;
+  const cacheKey = "https://www.techgotgan.co.kr/__internal/discovery-v1";
+  try {
+    const hit = await edge?.match(cacheKey);
+    if (hit) return discoverySchema.parse(await hit.json());
+  } catch { /* fetch from storage */ }
   try {
     const result = await fetch(`${url}/storage/v1/object/techgotgan-maintenance/discovery.json`, {
       headers: getSupabaseServiceHeaders(key),
-      cache: "force-cache",
-      next: { revalidate: 300, tags: ["articles", "sources"] },
+      cache: "no-store",
       signal: AbortSignal.timeout(2500),
-      redirect: "error",
+      redirect: "manual",
     });
     if (!result.ok) {
       await result.body?.cancel();
@@ -42,8 +49,15 @@ export const getDiscoverySnapshot = cache(async (): Promise<DiscoverySnapshot | 
       return null;
     }
     const snapshot = discoverySchema.safeParse(await result.json());
-    if (snapshot.success) return snapshot.data;
-  } catch {
+    if (snapshot.success) {
+      try {
+        await edge?.put(cacheKey, Response.json(snapshot.data, { headers: { "Cache-Control": "public, max-age=300" } }));
+      } catch { /* the current request can use the validated data */ }
+      return snapshot.data;
+    }
+    console.warn("Discovery schema issue", snapshot.error.issues[0]?.code);
+  } catch (error) {
+    console.warn("Discovery request failed", error instanceof Error ? error.name : "unknown");
     // No token-bearing headers or upstream response bodies in public logs.
   }
   console.warn("Discovery snapshot invalid or timed out");
