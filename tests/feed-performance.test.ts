@@ -33,3 +33,9 @@ test("publication stats distinguish old imports from the last seven days", () =>
   for (const date of [null,"2026-10-01","2026-12-11","2027-01-01"]) addPublication(stats,"a",date,Date.parse("2026-12-13"));
   assert.deepEqual(stats.a,{total:4,latest:"2026-12-11",week:1});
 });
+
+test("shared aliases have identical PostgREST filters and never embed user data", () => {
+  const params = (q: string) => buildFeedQuery(parseFeedRequest(new URLSearchParams({q})), null);
+  assert.equal(params("React").toString(), params("리액트").toString());
+  assert.doesNotMatch(params("react").get("select")!, /favorites|read_status/);
+});

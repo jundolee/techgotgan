@@ -56,8 +56,14 @@ export function buildFeedQuery(request: FeedRequest, userId: string | null) {
 
 export async function getFeedPage(request: FeedRequest, userId: string | null, signal?: AbortSignal): Promise<FeedPage> {
   if (!userId && (request.filter === "read" || request.filter === "favorite")) return { articles: [], total: 0 };
-  if (!userId && !request.query && request.sourceId === "all" && request.category === "all" && request.page === 1) {
-    return publicEdge("landing-" + request.pageSize, 60, () => readPage(request, null, signal));
+  if (!userId && request.sourceId === "all" && request.category === "all" && request.page === 1) {
+    // Only finite, public aliases may share cache entries. Arbitrary searches
+    // and all authenticated requests stay out of the shared edge cache.
+    const term = request.query.toLowerCase();
+    if (!term || Object.hasOwn(SEARCH_ARTICLE_QUERY_GROUPS, term)) {
+      const group = term ? SEARCH_ARTICLE_QUERY_GROUPS[term].join("|") : "landing";
+      return publicEdge(group + "-" + request.pageSize, 60, () => readPage(request, null, signal));
+    }
   }
   return readPage(request, userId, signal);
 }
