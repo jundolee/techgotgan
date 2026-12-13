@@ -29,6 +29,7 @@ on:
           - summaries
           - embeddings
           - indexnow
+          - check-maintenance
           - inspect-source-errors
           - repair-d2-source
           - cleanup-thumbnails-audit
@@ -165,6 +166,12 @@ jobs:
       - name: Skip IndexNow while the public site is unavailable
         if: ${{ steps.select-task.outputs.task == 'indexnow' && vars.INDEXNOW_ENABLED != 'true' }}
         run: echo "IndexNow is disabled until a reachable public sitemap host is configured."
+      - name: Verify private maintenance storage and source health
+        if: ${{ steps.select-task.outputs.task == 'check-maintenance' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: npx --no-install tsx --conditions react-server scripts/check-maintenance.ts
       - name: Inspect failed source configuration
         if: ${{ steps.select-task.outputs.task == 'inspect-source-errors' }}
         env:
