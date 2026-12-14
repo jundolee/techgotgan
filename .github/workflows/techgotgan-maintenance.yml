@@ -16,6 +16,7 @@ on:
         description: Job to run manually
         type: choice
         options:
+          - ingest-audit
           - ingest-frequent
           - ingest-first
           - ingest-retry
@@ -39,7 +40,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ (github.event.schedule == '35 6 * * *' || inputs.task == 'ingest-frequent' || inputs.task == 'refresh-discovery' || inputs.task == 'ingest-first' || inputs.task == 'ingest-retry' || inputs.task == 'ingest-catchup' || inputs.task == 'backfill-missing-tags') && 'techgotgan-ingestion' || format('techgotgan-maintenance-{0}', github.event.schedule || inputs.task || 'manual') }}
+  group: ${{ (github.event.schedule == '35 6 * * *' || inputs.task == 'ingest-audit' || inputs.task == 'ingest-frequent' || inputs.task == 'refresh-discovery' || inputs.task == 'ingest-first' || inputs.task == 'ingest-retry' || inputs.task == 'ingest-catchup' || inputs.task == 'backfill-missing-tags') && 'techgotgan-ingestion' || format('techgotgan-maintenance-{0}', github.event.schedule || inputs.task || 'manual') }}
   cancel-in-progress: false
 
 jobs:
@@ -76,7 +77,7 @@ jobs:
           fi
           echo "task=$task" >> "$GITHUB_OUTPUT"
       - name: Run first ingestion sweep
-        if: ${{ steps.select-task.outputs.task == 'ingest-first' }}
+        if: ${{ steps.select-task.outputs.task == 'ingest-first' || steps.select-task.outputs.task == 'ingest-audit' }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -87,7 +88,9 @@ jobs:
           INGESTION_TIMING_SOURCE_IDS: "36bb1622-50a9-4dd1-8524-192c11716224,d7cedc18-30c3-4c37-98ce-4997972093eb"
           FAST_INGEST_SWEEP: "true"
         run: |
-          if [ "$FAST_INGEST_SWEEP" = "true" ]; then
+          if [ "${{ steps.select-task.outputs.task }}" = "ingest-audit" ]; then
+            npm run cron:ingest -- first --fast --audit
+          elif [ "$FAST_INGEST_SWEEP" = "true" ]; then
             npm run cron:ingest -- first --fast
           else
             npm run cron:ingest -- first

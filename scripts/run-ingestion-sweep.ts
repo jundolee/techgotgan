@@ -28,7 +28,10 @@ async function main() {
   const only = frequent ? new Set(await frequentSourceIds()) : undefined;
   if (only) console.log("High frequency candidates", only.size);
   if (only?.size === 0) return;
-  const cycleStart = frequent ? new Date(Date.now() - 4 * 3600_000).toISOString() : ingestionCycleStart(new Date());
+  // Manual audit populates the dashboard without clearing successful checks
+  // or hammering a publisher on repeated dispatches.
+  const interval = frequent ? 4 : options.has("--audit") ? 2 : 0;
+  const cycleStart = interval ? new Date(Date.now() - interval * 3600_000).toISOString() : ingestionCycleStart(new Date());
   const summaries: SourceResult[] = [];
   console.log("Ingestion cycle", cycleStart);
   let previous: Record<string, FeedValidator> | undefined;
