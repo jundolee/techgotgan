@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseFeed, type ParsedFeed } from "./parse-feed";
 import { getFeedValidator, setFeedValidator, type FeedValidator } from "./feed-validators";
@@ -167,11 +168,20 @@ async function fetchSourceFeed(source: SourceRow, signal?: AbortSignal, validato
  *
  * 피드에서 얻지 못한 썸네일은 별도 작업에서 보완한다. 원문 응답 속도가 새 글 저장을 막지 않도록 한다.
  */
+export function feedFingerprint(articles: Pick<NormalizedArticle, "url">[]) {
+  const links = new Set<string>();
+  for (const article of articles) {
+    try { links.add(canonicalizeUrl(article.url)); } catch { /* ignore malformed URLs */ }
+  }
+  if (links.size < 3) return undefined;
+  return createHash("sha256").update(JSON.stringify([...links].sort())).digest("hex");
+}
+
 export async function ingestSource(
   supabase: SupabaseClient,
   source: SourceRow,
   signal?: AbortSignal,
-): Promise<{ found: number; inserted: number; duplicates: number }> {
+): Promise<{ found: number; inserted: number; duplicates: number; notModified?: boolean; feedHash?: string }> {
   const { articles, validator, notModified } = await withSourceStageTiming(
     source.id,
     "fetch_feed",
@@ -184,7 +194,9 @@ export async function ingestSource(
   signal?.throwIfAborted();
   setFeedValidator(source.id, validator);
   if (notModified) console.info(JSON.stringify({ event: "feed_not_modified", sourceId: source.id }));
-  return result;
+  if (notModified) return { ...result, notModified: true };
+  const feedHash = feedFingerprint(articles);
+  return feedHash ? { ...result, feedHash } : result;
 }
 
 async function storeSourceArticles(

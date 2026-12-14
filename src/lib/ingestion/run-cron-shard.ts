@@ -18,7 +18,9 @@ const SOURCE_TIMEOUT_MS = 20_000;
 const TIME_BUDGET_MS = 30_000;
 const PAGE_SIZE = 500;
 
-interface SourceResult {
+export interface SourceResult {
+  notModified?: boolean;
+  feedHash?: string;
   sourceId: string;
   siteUrl: string;
   ok: boolean;
@@ -88,7 +90,7 @@ async function ingestOne(client: Client, source: SourceWithCheck): Promise<Sourc
   }
 }
 
-export async function runCronShard(shard: number, sweep: "first" | "retry", cycleStart = ingestionCycleStart(new Date())): Promise<Response> {
+export async function runCronShard(shard: number, sweep: "first" | "retry", cycleStart = ingestionCycleStart(new Date()), options?: { cli: true; only?: Set<string> }): Promise<Response> {
   const client = createServiceClient();
   const startedAt = Date.now();
   const candidates: SourceWithCheck[] = [];
@@ -108,7 +110,7 @@ export async function runCronShard(shard: number, sweep: "first" | "retry", cycl
     }
     const page = (data ?? []) as SourceWithCheck[];
     candidates.push(...page.filter((source) =>
-      needsIngestion(source.last_success_at, cycleStart)
+      (!options?.only || options.only.has(source.id)) && needsIngestion(source.last_success_at, cycleStart)
     ));
     if (page.length < PAGE_SIZE) break;
   }
@@ -122,7 +124,7 @@ export async function runCronShard(shard: number, sweep: "first" | "retry", cycl
   }
 
   const totalInserted = summaries.reduce((acc, s) => acc + (s.inserted ?? 0), 0);
-  if (totalInserted > 0) {
+  if (totalInserted > 0 && !options?.cli) {
     try {
       revalidateTag("articles", "max");
       revalidatePath("/");

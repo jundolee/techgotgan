@@ -2,7 +2,8 @@ import { ingestionCycleStart } from "@/lib/ingestion/cron-sharding";
 import { hydrateFeedValidators, snapshotFeedValidators, type FeedValidator } from "@/lib/ingestion/feed-validators";
 import { readMaintenanceJson, writeMaintenanceJson } from "./maintenance-storage";
 import { setTimeout as delay } from "node:timers/promises";
-import { runCronShard } from "@/lib/ingestion/run-cron-shard";
+import { recordSweep, frequentSourceIds } from "./source-health";
+import { runCronShard, type SourceResult } from "@/lib/ingestion/run-cron-shard";
 import {
   getIngestionSweepPlan,
   isCompletedWithRecordedSourceFailures,
@@ -23,7 +24,12 @@ async function main() {
     return;
   }
 
-  const cycleStart = ingestionCycleStart(new Date());
+  const frequent = options.has("--frequent");
+  const only = frequent ? new Set(await frequentSourceIds()) : undefined;
+  if (only) console.log("High frequency candidates", only.size);
+  if (only?.size === 0) return;
+  const cycleStart = frequent ? new Date(Date.now() - 4 * 3600_000).toISOString() : ingestionCycleStart(new Date());
+  const summaries: SourceResult[] = [];
   console.log("Ingestion cycle", cycleStart);
   let previous: Record<string, FeedValidator> | undefined;
   try {
@@ -39,8 +45,9 @@ async function main() {
   let succeededSources = 0;
   let recordedSourceFailures = 0;
   for (const shard of plan.shards) {
-    const response = await runCronShard(shard, plan.sweep, cycleStart);
-    const result = await response.json() as IngestionShardResult;
+    const response = await runCronShard(shard, plan.sweep, cycleStart, {cli:true, only});
+    const result = await response.json() as IngestionShardResult & { summaries?: SourceResult[] };
+    if (result.summaries) summaries.push(...result.summaries);
     const successfulShard = isSuccessfulIngestionShardResult(result, response.status);
     const completedWithSourceFailures = isCompletedWithRecordedSourceFailures(result, response.status);
     const completed = successfulShard || completedWithSourceFailures;
@@ -82,6 +89,7 @@ async function main() {
       }
     }
   }
+  await recordSweep(summaries);
   if (partialShards > 0) {
     console.warn(`${recordedSourceFailures} source failure(s) were recorded in the database across ${partialShards} completed shard(s)`);
   }

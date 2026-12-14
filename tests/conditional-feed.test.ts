@@ -32,7 +32,7 @@ test("successful checks save validators across sweeps, 304 skips XML and databas
   await ingestSource(noDb, source);
   assert.deepEqual(snapshotFeedValidators(), { publisher: validator });
   hydrateFeedValidators(JSON.parse(JSON.stringify(snapshotFeedValidators())));
-  assert.deepEqual(await ingestSource(noDb, source), { found: 0, inserted: 0, duplicates: 0 });
+  assert.deepEqual(await ingestSource(noDb, source), { found: 0, inserted: 0, duplicates: 0, notModified: true });
   assert.deepEqual(snapshotFeedValidators(), { publisher: validator });
   assert.equal((await parseFeed(url)).title, "Publisher");
   await ingestSource(noDb, { ...source, feed_url: url + "-changed" });

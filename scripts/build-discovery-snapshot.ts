@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+import { shouldPublish } from "./discovery-change";
+import { refreshDiscovery } from "./refresh-discovery";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { discoverySchema, type DiscoverySnapshot } from "../src/lib/data/discovery-snapshot";
@@ -8,7 +11,7 @@ import {
   type PublicTechnologyIndexCandidateRow,
 } from "../src/lib/data/technology-index";
 import { createServiceClient } from "../src/lib/supabase/service";
-import { writeMaintenanceJson } from "./maintenance-storage";
+import { readMaintenanceJson, writeMaintenanceJson } from "./maintenance-storage";
 
 type Client = ReturnType<typeof createServiceClient>;
 type SourceStats = DiscoverySnapshot["sources"];
@@ -71,16 +74,33 @@ async function collectTechnologies(client: Client) {
 async function main() {
   const now = Date.now();
   const client = createServiceClient(AbortSignal.timeout(240_000));
-  const [sources, technologies] = await Promise.all([
+  // Inspect just the latest insert and source configuration on empty retries.
+  const [newest, publishers] = await Promise.all([
+    client.from("articles").select("id,discovered_at").order("discovered_at", {ascending:false}).order("id").limit(1),
+    client.from("sources").select("id,is_active,title,site_url,favicon_url").order("id"),
+  ]);
+  if (newest.error || publishers.error) throw new Error("Could not check discovery changes");
+  const fingerprint = createHash("sha256").update(JSON.stringify([newest.data, publishers.data])).digest("hex");
+  const previous = discoverySchema.safeParse(await readMaintenanceJson("discovery.json"));
+  if (previous.success && !shouldPublish(previous.data, fingerprint, new Date(now), process.argv.includes("--force"))) {
+    console.log("Discovery unchanged; skipped full rebuild", previous.data.generatedAt);
+    await refreshDiscovery(previous.data.generatedAt);
+    return;
+  }
+  const [sources, technologies, blogs, categories] = await Promise.all([
     collectSourceStats(client, now),
     collectTechnologies(client),
+    client.rpc("get_public_blog_index"),
+    client.rpc("get_public_category_index"),
   ]);
   // Only replace a good snapshot after every query and validation succeeds.
   const articles = Object.values(sources).reduce((count, source) => count + source.total, 0);
   const terms = Object.keys(technologies).length;
   if (!articles || !terms) throw new Error("Refusing to publish an empty discovery snapshot");
-  const snapshot = discoverySchema.parse({ version: 1, generatedAt: new Date(now).toISOString(), sources, technologies });
+  if (blogs.error || categories.error || !blogs.data?.length || !categories.data?.length) throw new Error("Incomplete public directories");
+  const snapshot = discoverySchema.parse({ version: 1, fingerprint, blogs: blogs.data, categories: categories.data, generatedAt: new Date(now).toISOString(), sources, technologies });
   await writeMaintenanceJson("discovery.json", snapshot);
+  await refreshDiscovery(snapshot.generatedAt);
   console.log("Discovery snapshot published", { articles, terms, sources: Object.keys(sources).length });
 }
 

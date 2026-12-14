@@ -8,6 +8,14 @@ const date = z.iso.datetime({ offset: true });
 export const discoverySchema = z.object({
   version: z.literal(1),
   generatedAt: date,
+  fingerprint: z.string().optional(),
+  blogs: z.array(z.object({
+    source_id: z.string(), latest_article_title: z.string().nullable(),
+    has_articles: z.boolean(), last_modified: date.nullable(),
+  })).optional(),
+  categories: z.array(z.object({
+    category_id: z.string(), article_count: z.number(), last_modified: date.nullable(),
+  })).optional(),
   technologies: z.record(z.string(), z.object({
     articleCount: z.int().min(MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES).max(MAX_PUBLIC_TECHNOLOGY_ARTICLES),
     lastModified: date.nullable(),
