@@ -3,19 +3,26 @@
 import { useEffect, useRef, useState } from "react";
 import { trackArticleSearchCompleted } from "@/lib/analytics";
 import {
-  FEED_PREFERENCE, FeedPageCache, feedParams, feedPreference, MAX_SEARCH_LENGTH,
+  FEED_CONTINUATION, FEED_PREFERENCE, FeedCounts, FeedPageCache, validFeedPage, feedParams, feedPreference, MAX_SEARCH_LENGTH,
   type FeedPage, type FeedRequest,
 } from "@/lib/feed-page";
 
 const DEBOUNCE_MS = 230;
 type InFlight = { key: string; controller: AbortController; promise: Promise<FeedPage> };
 
-function startRequest(key: string): InFlight {
+function startRequest(request: FeedRequest, counts: FeedCounts, cache: FeedPageCache): InFlight {
+  const key = feedParams(request);
+  const hint = counts.continuation(request, cache);
   const controller = new AbortController();
-  const promise = fetch("/api/feed?" + key, { signal: controller.signal, cache: "no-store" })
+  const promise = fetch("/api/feed?" + key, {
+    signal: controller.signal, cache: "no-store",
+    headers: hint ? { [FEED_CONTINUATION]: JSON.stringify(hint) } : {},
+  })
     .then(async response => {
       if (!response.ok) throw new Error("Feed unavailable");
-      return await response.json() as FeedPage;
+      const result = await response.json() as FeedPage;
+      if (!controller.signal.aborted && result.total !== hint?.total) counts.remember(request, result.total);
+      return result;
     });
   return { key, controller, promise };
 }
@@ -29,6 +36,11 @@ export function useFeedPage(initial: FeedRequest, first: FeedPage) {
     const pages = new FeedPageCache();
     pages.set(feedParams(initial), first);
     return pages;
+  });
+  const [counts] = useState(() => {
+    const values = new FeedCounts();
+    values.remember(initial, first.total);
+    return values;
   });
   const [feed, setFeed] = useState(first);
   const [request, setRequest] = useState(initial);
@@ -45,6 +57,14 @@ export function useFeedPage(initial: FeedRequest, first: FeedPage) {
   const totalPages = Math.max(1, Math.ceil(feed.total / request.pageSize));
 
   useEffect(() => {
+    // Server-render the corrected rows on the first request and fix only
+    // the page parameter after hydration, retaining shared-link metadata.
+    const url = new URL(window.location.href);
+    if (url.pathname === "/" && url.searchParams.has("page") && Number(url.searchParams.get("page")) !== initial.page) {
+      if (initial.page === 1) url.searchParams.delete("page");
+      else url.searchParams.set("page", String(initial.page));
+      window.history.replaceState(null, "", url);
+    }
     if (!tracked.current && initial.query) {
       tracked.current = true;
       trackSearch(initial, first.total);
@@ -61,15 +81,16 @@ export function useFeedPage(initial: FeedRequest, first: FeedPage) {
   useEffect(() => {
     const node = pagination.current;
     if (!node || loading || failed || request.page >= totalPages || typeof IntersectionObserver === "undefined") return;
-    const key = feedParams({ ...request, page: request.page + 1 });
+    const upcoming = { ...request, page: request.page + 1 };
+    const key = feedParams(upcoming);
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
       observer.disconnect();
       if (cache.get(key) || pending.current || prefetch.current) return;
-      const next = startRequest(key);
+      const next = startRequest(upcoming, counts, cache);
       prefetch.current = next;
       void next.promise.then(result => {
-        if (prefetch.current === next) cache.set(key, result);
+        if (prefetch.current === next && validFeedPage(upcoming, result.total) === upcoming.page) cache.set(key, result);
       }).catch(() => {
         // The next click will fetch normally if speculative loading failed.
       }).finally(() => {
@@ -82,10 +103,11 @@ export function useFeedPage(initial: FeedRequest, first: FeedPage) {
       prefetch.current?.controller.abort();
       prefetch.current = null;
     };
-  }, [cache, failed, loading, request, totalPages]);
+  }, [cache, counts, failed, loading, request, totalPages]);
 
   function invalidatePages() {
     cache.clear();
+    counts.clear();
     prefetch.current?.controller.abort();
     prefetch.current = null;
   }
@@ -113,13 +135,19 @@ export function useFeedPage(initial: FeedRequest, first: FeedPage) {
       if (track) trackSearch(next, hit.total);
       return;
     }
-    const job = prefetch.current?.key === key ? prefetch.current : startRequest(key);
+    const job = prefetch.current?.key === key ? prefetch.current : startRequest(next, counts, cache);
     if (prefetch.current === job) prefetch.current = null;
     pending.current = job;
     setLoading(true);
     void job.promise.then(result => {
       if (pending.current !== job || job.controller.signal.aborted) return;
-      cache.set(key, result);
+      const resolved = { ...next, page: validFeedPage(next, result.total) };
+      const resolvedKey = feedParams(resolved);
+      if (resolved.page !== next.page) {
+        setRequest(resolved);
+        if (window.location.pathname === "/") window.history.replaceState(null, "", resolvedKey ? "/?" + resolvedKey : "/");
+      }
+      cache.set(resolvedKey, result);
       setFeed(result);
       if (track) trackSearch(next, result.total);
     }).catch(() => {

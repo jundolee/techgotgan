@@ -1,6 +1,6 @@
 import { Icon } from "@seed-design/react";
 import { IconArticleLine, IconGridLine } from "@karrotmarket/react-monochrome-icon";
-import Image from "next/image";
+import { ArticleThumbnail } from "./article-thumbnail";
 import { markAllArticlesReadFormAction, setArticleViewPreferenceAction } from "@/app/articles/actions";
 import type { ArticleFilter, ArticleListItem } from "@/lib/data/articles";
 import { CATEGORIES, getCategoryMeta, type CategoryId } from "@/lib/categories";
@@ -198,7 +198,7 @@ export function ArticleListStaticPreview({
             <StaticArticleRow
               key={article.id}
               article={article}
-              priority={index === 0 && !deferFirstThumbnail}
+              priority={index < 3 && index === visibleArticles.findIndex(item => Boolean(item.thumbnail_url)) && !deferFirstThumbnail}
               thumbnailSizes={initialView === "list"
                 ? "(max-width: 640px) 88px, 148px"
                 : "(max-width: 520px) calc(100vw - 28px), (max-width: 640px) calc((100vw - 40px) / 2), (max-width: 1024px) calc((100vw - 80px) / 2), 400px"}
@@ -255,20 +255,7 @@ function StaticArticleRow({ article, priority, thumbnailSizes }: {
         {article.thumbnail_url && (
           <a href={href} data-article-link="true" data-article-source-url={article.url} className="article-row-thumb">
             <div className="article-row-thumb-aspect">
-              {isOptimizableThumbnail(article.thumbnail_url) ? (
-                <Image
-                  src={article.thumbnail_url}
-                  alt=""
-                  fill
-                  sizes={thumbnailSizes}
-                  quality={75}
-                  loading={priority ? "eager" : "lazy"}
-                  fetchPriority={priority ? "high" : "auto"}
-                />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element -- external source thumbnails stay unoptimized
-                <img src={article.thumbnail_url} alt="" loading="lazy" decoding="async" />
-              )}
+              <ArticleThumbnail src={article.thumbnail_url} sizes={thumbnailSizes} priority={priority} />
             </div>
           </a>
         )}
@@ -296,16 +283,4 @@ function formatDate(iso: string | null): string {
     month: "2-digit",
     day: "2-digit",
   });
-}
-
-function isOptimizableThumbnail(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
-    return (parsed.hostname.endsWith(".supabase.co") &&
-      parsed.pathname.startsWith("/storage/v1/object/public/thumbnails/")) ||
-      (parsed.hostname === "cdn-images-1.medium.com" && parsed.pathname.startsWith("/max/"));
-  } catch {
-    return false;
-  }
 }

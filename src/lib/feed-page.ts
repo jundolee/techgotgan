@@ -81,3 +81,40 @@ export class FeedPageCache {
     this.entries.clear();
   }
 }
+
+// Page-local hints only. Never serialize these in shared URLs or persist them.
+export type FeedContinuation = { total: number; after?: Pick<ArticleListItem, "id" | "published_at" | "discovered_at"> };
+export const FEED_CONTINUATION = "x-feed-continuation";
+
+export function validFeedPage(request: FeedRequest, total: number) {
+  return Math.min(request.page, Math.max(1, Math.ceil(total / request.pageSize)));
+}
+
+// A total expires independently of the page cache. Paging through a large
+// archive must not extend the lifetime of a stale count indefinitely.
+export class FeedCounts {
+  private readonly counts = new Map<string, { total: number; expires: number }>();
+  private key(request: FeedRequest) {
+    return feedParams({ ...request, page: 1, pageSize: 30 });
+  }
+  remember(request: FeedRequest, total: number) {
+    const key = this.key(request);
+    this.counts.delete(key);
+    if (this.counts.size >= 12) this.counts.delete(this.counts.keys().next().value!);
+    this.counts.set(key, { total, expires: Date.now() + 60_000 });
+  }
+  continuation(request: FeedRequest, cache: FeedPageCache): FeedContinuation | undefined {
+    if (request.page <= 1) return;
+    const count = this.counts.get(this.key(request));
+    if (!count || count.expires <= Date.now() || validFeedPage(request, count.total) !== request.page) return;
+    const previous = cache.get(feedParams({ ...request, page: request.page - 1 }));
+    // Shallow offsets are cheap. For deep sequential navigation, use the
+    // exact last row of the adjacent page, including database microseconds.
+    const last = request.page > 10 && previous?.articles.length === request.pageSize
+      ? previous.articles.at(-1) : undefined;
+    if (!last) return { total: count.total };
+    const { id, published_at, discovered_at } = last;
+    return { total: count.total, after: { id, published_at, discovered_at } };
+  }
+  clear() { this.counts.clear(); }
+}

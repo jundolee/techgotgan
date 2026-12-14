@@ -1,3 +1,4 @@
+import { generationKey } from "./public-edge";
 import "server-only";
 import { cache } from "react";
 import { z } from "zod";
@@ -8,6 +9,14 @@ const date = z.iso.datetime({ offset: true });
 export const discoverySchema = z.object({
   version: z.literal(1),
   generatedAt: date,
+  fingerprint: z.string().optional(),
+  blogs: z.array(z.object({
+    source_id: z.string(), latest_article_title: z.string().nullable(),
+    has_articles: z.boolean(), last_modified: date.nullable(),
+  })).optional(),
+  categories: z.array(z.object({
+    category_id: z.string(), article_count: z.number(), last_modified: date.nullable(),
+  })).optional(),
   technologies: z.record(z.string(), z.object({
     articleCount: z.int().min(MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES).max(MAX_PUBLIC_TECHNOLOGY_ARTICLES),
     lastModified: date.nullable(),
@@ -31,7 +40,7 @@ export const getDiscoverySnapshot = cache(async (): Promise<DiscoverySnapshot | 
   // Use the local edge cache for validated public aggregates only. KV has
   // a daily write quota and a miss must never block the directory.
   const edge = (globalThis.caches as (CacheStorage & { default?: Cache }) | undefined)?.default;
-  const cacheKey = "https://www.techgotgan.co.kr/__internal/discovery-v1";
+  const cacheKey = "https://www.techgotgan.co.kr/__internal/discovery-v2/" + await generationKey();
   try {
     const hit = await edge?.match(cacheKey);
     if (hit) return discoverySchema.parse(await hit.json());

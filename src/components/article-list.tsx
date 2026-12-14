@@ -369,7 +369,7 @@ export function ArticleList({
             onReadChange={handleReadChange}
             onFavoriteChange={handleFavoriteChange}
             onSelectCategory={handleCategoryChange}
-            priority={index === 0 && !deferFirstThumbnail}
+            priority={index < 3 && index === visibleArticles.findIndex(item => Boolean(item.thumbnail_url)) && !deferFirstThumbnail}
             thumbnailSizes={view === "list"
               ? "(max-width: 640px) 88px, 148px"
               : "(max-width: 520px) calc(100vw - 28px), (max-width: 640px) calc((100vw - 40px) / 2), (max-width: 1024px) calc((100vw - 80px) / 2), 400px"}

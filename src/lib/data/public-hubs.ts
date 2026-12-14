@@ -265,10 +265,10 @@ interface PublicCategoryArticleRow {
 export async function getPublicBlogIndex(): Promise<PublicBlogIndexItem[]> {
   const [allSources, articleIndex] = await Promise.all([
     listPublicSourceRows(),
-    fetchCachedRpcFromSupabase<PublicBlogIndexRow[]>("get_public_blog_index", {}, {
+    getDiscoverySnapshot().then(snapshot => snapshot?.blogs ?? fetchCachedRpcFromSupabase<PublicBlogIndexRow[]>("get_public_blog_index", {}, {
       revalidate: 60,
       tags: ["articles", "sources"],
-    }),
+    })),
   ]);
   const sources = allSources.filter((source) => source.is_active);
   const latestBySource = new Map(articleIndex.map((row) => [row.source_id, row]));
@@ -290,7 +290,7 @@ export async function getPublicBlogIndex(): Promise<PublicBlogIndexItem[]> {
 }
 
 export async function getPublicCategoryIndex(): Promise<PublicCategoryIndexItem[]> {
-  const rows = await fetchCachedRpcFromSupabase<PublicCategoryIndexRow[]>("get_public_category_index", {}, {
+  const rows = (await getDiscoverySnapshot())?.categories ?? await fetchCachedRpcFromSupabase<PublicCategoryIndexRow[]>("get_public_category_index", {}, {
     revalidate: 60,
     tags: ["articles", "sources"],
   });

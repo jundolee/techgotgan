@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ArticleThumbnail } from "./article-thumbnail";
 import { ArticleLink } from "./article-link";
 import { UnreadToggleForm } from "./unread-toggle-form";
 import { FavoriteToggleForm } from "./favorite-toggle-form";
@@ -62,20 +62,7 @@ export function ArticleRow({ article, onRead, onReadChange, onFavoriteChange, on
           <ArticleLink articleId={article.id} articleTitle={article.title} href={href}
             sourceUrl={article.url} className="article-row-thumb" onRead={onRead} onReadChange={onReadChange}>
             <div className="article-row-thumb-aspect">
-              {isOptimizableThumbnail(article.thumbnail_url) ? (
-                <Image
-                  src={article.thumbnail_url}
-                  alt=""
-                  fill
-                  sizes={thumbnailSizes}
-                  quality={75}
-                  loading={priority ? "eager" : "lazy"}
-                  fetchPriority={priority ? "high" : "auto"}
-                />
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element -- 원본 외부 도메인 썸네일은 원격 최적화 허용 대상이 아님
-                <img src={article.thumbnail_url} alt="" loading="lazy" decoding="async" />
-              )}
+              <ArticleThumbnail src={article.thumbnail_url} sizes={thumbnailSizes} priority={priority} />
             </div>
           </ArticleLink>
         )}
@@ -92,18 +79,4 @@ export function ArticleRow({ article, onRead, onReadChange, onFavoriteChange, on
       </div>
     </li>
   );
-}
-
-function isOptimizableThumbnail(url: string): boolean {
-  try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") return false;
-    const isSupabaseThumbnail = parsed.hostname.endsWith(".supabase.co") &&
-      parsed.pathname.startsWith("/storage/v1/object/public/thumbnails/");
-    const isMediumThumbnail = parsed.hostname === "cdn-images-1.medium.com" &&
-      parsed.pathname.startsWith("/max/");
-    return isSupabaseThumbnail || isMediumThumbnail;
-  } catch {
-    return false;
-  }
 }

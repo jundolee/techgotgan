@@ -7,6 +7,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { markArticleReadAction, markArticleReadFallbackAction } from "@/app/articles/actions";
 import { SourceArticleLink } from "@/components/source-article-link";
 
+import { makeIntentBudget } from "@/lib/article-media";
+
+const canWarmPreview = makeIntentBudget();
+
 interface ArticleLinkProps {
   articleId: string;
   articleTitle: string;
@@ -38,6 +42,22 @@ export function ArticleLink({ articleId, articleTitle, href, sourceUrl, children
   }, [pathname, pendingNavigation]);
 
   const articlePath = `/articles/${encodeURIComponent(articleId)}`;
+  const intentTimer = useRef<number | undefined>(undefined);
+  const cancelIntent = () => window.clearTimeout(intentTimer.current);
+  useEffect(() => () => window.clearTimeout(intentTimer.current), [articlePath]);
+
+  function warmPreview() {
+    cancelIntent();
+    if (href !== articlePath || document.hidden || navigator.onLine === false) return;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (canWarmPreview(articlePath, connection)) router.prefetch(articlePath);
+  }
+
+  function scheduleIntent() {
+    cancelIntent();
+    intentTimer.current = window.setTimeout(warmPreview, 160);
+  }
+
   const rememberSourceUrl = useCallback(() => {
     try { window.sessionStorage.setItem(`techgotgan-article-source:${articleId}`, sourceUrl); } catch {}
   }, [articleId, sourceUrl]);
@@ -82,6 +102,7 @@ export function ArticleLink({ articleId, articleTitle, href, sourceUrl, children
   }, []);
 
   const handleClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    cancelIntent();
     if (event.defaultPrevented) return;
     trackClick();
 
@@ -116,6 +137,12 @@ export function ArticleLink({ articleId, articleTitle, href, sourceUrl, children
         data-article-source-url={sourceUrl}
         style={style}
         className={className}
+        onPointerEnter={(event) => { if (event.pointerType === "mouse") scheduleIntent(); }}
+        onPointerLeave={cancelIntent}
+        onPointerDown={(event) => { if (event.pointerType === "touch") scheduleIntent(); }}
+        onPointerCancel={cancelIntent}
+        onFocus={scheduleIntent}
+        onBlur={cancelIntent}
         onClick={handleClick}
         // 휠 버튼(가운데)이나 우클릭으로 여는 경우 "click"이 아니라 "auxclick"이 발생해 onClick만으로는
         // 읽음 처리가 누락됨. 우클릭 메뉴에서 실제로 "새 탭에서 링크 열기"를 선택했는지는 JS로 알 수 없어

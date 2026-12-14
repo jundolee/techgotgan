@@ -1,7 +1,7 @@
 import { publicEdge } from "./public-edge";
 import "server-only";
 import type { ArticleListItem } from "./articles";
-import type { FeedPage, FeedRequest } from "../feed-page";
+import { validFeedPage, type FeedPage, type FeedRequest, type FeedContinuation } from "../feed-page";
 import { SEARCH_ARTICLE_QUERY_GROUPS } from "../search-aliases";
 import { getSupabaseServiceHeaders, getSupabaseServiceKey } from "../supabase/service-key";
 
@@ -28,7 +28,31 @@ function termFilter(term: string) {
   return `(${clauses.join(",")})`;
 }
 
-export function buildFeedQuery(request: FeedRequest, userId: string | null) {
+// The browser hint affects only paging and presentation. It must never
+// supply a PostgREST expression, a projection or the account identifier.
+export function parseContinuation(raw: string | null, request: FeedRequest): FeedContinuation | undefined {
+  if (!raw || raw.length > 320 || request.page <= 1) return;
+  try {
+    const { total, after } = JSON.parse(raw);
+    if (!Number.isSafeInteger(total) || total > 100000000 || validFeedPage(request, total) !== request.page) return;
+    if (!after) return { total };
+    if (typeof after.id !== "string" || !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(after.id)) return;
+    for (const date of [after.published_at, after.discovered_at]) {
+      if (date !== null && (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+(?:Z|[+-]\d{2}:\d{2})$/.test(date) || !Number.isFinite(Date.parse(date)))) return;
+    }
+    return { total, after };
+  } catch { return; }
+}
+
+function cursorPredicate({ id, published_at, discovered_at }: NonNullable<FeedContinuation["after"]>) {
+  // Lexicographic descending order, NULLS LAST on both timestamps.
+  const next = (column: string, date: string | null, tie: string) => date === null
+    ? `and(${column}.is.null,${tie})`
+    : `or(${column}.is.null,${column}.lt.${date},and(${column}.eq.${date},${tie}))`;
+  return next("published_at", published_at, next("discovered_at", discovered_at ?? null, "id.lt." + id));
+}
+
+export function buildFeedQuery(request: FeedRequest, userId: string | null, after?: FeedContinuation["after"]) {
   const { query, category, sourceId, filter, page, pageSize } = request;
   const columns = "id,title,url,excerpt,thumbnail_url,published_at,discovered_at,click_count,category,tags,source:sources(id,title,site_url,favicon_url)";
   const params = new URLSearchParams({
@@ -37,6 +61,10 @@ export function buildFeedQuery(request: FeedRequest, userId: string | null) {
     limit: String(pageSize),
     offset: String((page - 1) * pageSize),
   });
+  if (after) {
+    params.delete("offset");
+    params.set("and", "(" + cursorPredicate(after) + ")");
+  }
   if (sourceId !== "all") params.set("source_id", `in.(${sourceId})`);
   if (category !== "all") params.set("category", `eq.${category}`);
   if (userId) {
@@ -54,7 +82,7 @@ export function buildFeedQuery(request: FeedRequest, userId: string | null) {
   return params;
 }
 
-export async function getFeedPage(request: FeedRequest, userId: string | null, signal?: AbortSignal): Promise<FeedPage> {
+export async function getFeedPage(request: FeedRequest, userId: string | null, signal?: AbortSignal, hint?: FeedContinuation): Promise<FeedPage> {
   if (!userId && (request.filter === "read" || request.filter === "favorite")) return { articles: [], total: 0 };
   if (!userId && request.sourceId === "all" && request.category === "all" && request.page === 1) {
     // Only finite, public aliases may share cache entries. Arbitrary searches
@@ -65,23 +93,32 @@ export async function getFeedPage(request: FeedRequest, userId: string | null, s
       return publicEdge(group + "-" + request.pageSize, 60, () => readPage(request, null, signal));
     }
   }
-  return readPage(request, userId, signal);
+  const result = await readPage(request, userId, signal, hint);
+  const page = validFeedPage(request, result.total);
+  if (page === request.page || result.total === 0) return result;
+  return readPage({ ...request, page }, userId, signal, { total: result.total });
 }
 
-async function readPage(request: FeedRequest, userId: string | null, signal?: AbortSignal): Promise<FeedPage> {
+async function readPage(request: FeedRequest, userId: string | null, signal?: AbortSignal, hint?: FeedContinuation): Promise<FeedPage> {
   const host = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = getSupabaseServiceKey();
   if (!host || !key) throw new Error("Missing feed configuration");
-  const params = buildFeedQuery(request, userId);
+  const params = buildFeedQuery(request, userId, hint?.after);
   const response = await fetch(`${host}/rest/v1/articles?${params}`, {
-    headers: { ...getSupabaseServiceHeaders(key), Prefer: "count=exact" },
+    headers: { ...getSupabaseServiceHeaders(key), ...(hint ? {} : { Prefer: "count=exact" }) },
     cache: "no-store",
     signal,
   });
-  const total = Number(response.headers.get("content-range")?.split("/")[1]);
+  const exact = Number(response.headers.get("content-range")?.split("/")[1]);
+  if (hint && response.status === 416) return readPage(request, userId, signal);
+  const total = hint?.total ?? exact;
   if (response.status === 416 && Number.isSafeInteger(total)) return { articles: [], total };
   if (!response.ok || !Number.isSafeInteger(total)) throw new Error(`Feed request failed (${response.status})`);
   const rows: Row[] = await response.json();
+  const expected = Math.min(request.pageSize, total - (request.page - 1) * request.pageSize);
+  // A stale adjacent page, filtered-out article or changed count merits a
+  // single authoritative retry, without a cursor or a count hint.
+  if (hint && rows.length !== expected) return readPage(request, userId, signal);
   return {
     total,
     articles: rows.map(({ reads, saved, ...article }) => ({

@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { getFeedPage } from "@/lib/data/feed-page";
-import { FEED_PREFERENCE, initialFeedRequest, feedParams, type FeedRequest } from "@/lib/feed-page";
+import { FEED_PREFERENCE, initialFeedRequest, feedParams, validFeedPage, type FeedRequest } from "@/lib/feed-page";
 import { listSourceOptions } from "@/lib/data/source-options";
 import { ArticleList } from "@/components/article-list";
 import { ArticleListSkeleton } from "@/components/article-list-skeleton";
@@ -31,9 +31,10 @@ async function ArticleListSection({
     listSourceOptions(),
     getCurrentUser(),
   ]);
+  const page = validFeedPage(request, feed.total);
   const props = {
     articles: feed.articles, total: feed.total, sources, initialView, deferFirstThumbnail,
-    initialPage: request.page, initialFilter: request.filter, initialSourceId: request.sourceId,
+    initialPage: page, initialFilter: request.filter, initialSourceId: request.sourceId,
     initialCategory: request.category, initialPageSize: request.pageSize, initialQuery: request.query,
   };
   // Reset page-local caches when the account or server navigation changes.
