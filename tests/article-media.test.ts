@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { matchRemotePattern } from "next/dist/shared/lib/match-remote-pattern";
 import nextConfig from "../next.config";
 import { makeIntentBudget, optimizableThumbnail, transformSource } from "../src/lib/article-media";
 
@@ -9,7 +10,8 @@ test("article thumbnail transformations are limited to specific static paths", (
   assert.equal(transformSource("https://cdn-images-1.medium.com/max/1024/a.png"), "https://cdn-images-1.medium.com/v2/resize:fit:1024/a.png");
   assert.equal(optimizableThumbnail("https://static.flex.team/v2/landing-2024/og/main.jpg"), false);
   for (const pattern of nextConfig.images?.remotePatterns ?? []) {
-    const src = "https://" + pattern.hostname + pattern.pathname?.replace("**", "cover.jpg");
+    const src = "https://" + pattern.hostname + pattern.pathname?.replace("*/**", "1024/cover.jpg").replace("**", "cover.jpg");
+    assert.ok(matchRemotePattern(pattern, new URL(src)));
     assert.equal(optimizableThumbnail(src), true);
     assert.equal(optimizableThumbnail(src.replace("https:", "http:")), false);
     assert.equal(optimizableThumbnail(src.replace("https://", "https://user@")), false);

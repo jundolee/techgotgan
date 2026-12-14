@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
       protocol: "https" as const,
       hostname,
       port: "",
-      pathname: prefix + "**",
+      pathname: prefix + (hostname === "cdn-images-1.medium.com" ? "*/**" : "**"),
       search: "",
     })),
   },
