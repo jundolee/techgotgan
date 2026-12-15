@@ -1,0 +1,16 @@
+.panel { display: grid; gap: 12px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.panel h2 { font-size: 20px; font-weight: 700; }
+.panel p, .cards dt, .panel small { color: var(--seed-color-fg-neutral-muted); font-size: 13px; line-height: 1.6; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(140px, 100%),1fr)); gap: 10px; }
+.cards div { padding: 14px; border: 1px solid var(--seed-color-stroke-neutral-subtle); border-radius: 12px; }
+.cards dd { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
+.panel summary { cursor: pointer; font-weight: 600; padding: 10px 0; }
+.scroll { max-height: 410px; overflow: auto; margin-top: 10px; }
+.panel table { width: 100%; border-spacing: 0; font-size: 13px; }
+.panel th, .panel td { padding: 12px 8px; text-align: left; border-bottom: 1px solid var(--seed-color-stroke-neutral-subtle); white-space: nowrap; }
+.panel thead th { position: sticky; top: 0; background: var(--seed-color-bg-layer-default, Canvas); }
+.panel tbody th, .panel td:last-child { white-space: normal; min-width: 155px; overflow-wrap: anywhere; }
+.panel td:last-child { min-width: 220px; }
+.panel td span, .panel small { display: block; }
+.panel [data-warning="true"] { font-weight: 700; color: var(--seed-color-fg-critical, #cc4533); }
+.panel a { text-decoration: underline; text-underline-offset: 3px; }

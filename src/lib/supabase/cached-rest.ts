@@ -1,3 +1,4 @@
+import { publicEdge } from "../data/public-edge";
 import "server-only";
 import { getSupabaseServiceHeaders, getSupabaseServiceKey } from "./service-key";
 
@@ -15,6 +16,21 @@ export async function fetchCachedFromSupabase<T>(
   params: Record<string, string>,
   cache: { revalidate: number; tags: string[] }
 ): Promise<T> {
+  return fetchFromSupabase<T>(table, params, cache);
+}
+
+export async function fetchUncachedFromSupabase<T>(
+  table: string,
+  params: Record<string, string>
+): Promise<T> {
+  return fetchFromSupabase<T>(table, params);
+}
+
+async function fetchFromSupabase<T>(
+  table: string,
+  params: Record<string, string>,
+  cache?: { revalidate: number; tags: string[] }
+): Promise<T> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = getSupabaseServiceKey();
   if (!url || !serviceKey) {
@@ -24,11 +40,17 @@ export async function fetchCachedFromSupabase<T>(
   }
 
   const query = new URLSearchParams(params);
-  const res = await fetch(`${url}/rest/v1/${table}?${query.toString()}`, {
-    headers: getSupabaseServiceHeaders(serviceKey),
-    cache: "force-cache",
-    next: { revalidate: cache.revalidate, tags: cache.tags },
-  });
+  const fetchOptions = cache
+    ? {
+        headers: getSupabaseServiceHeaders(serviceKey),
+        cache: "force-cache" as const,
+        next: { revalidate: cache.revalidate, tags: cache.tags },
+      }
+    : {
+        headers: getSupabaseServiceHeaders(serviceKey),
+        cache: "no-store" as const,
+      };
+  const res = await fetch(`${url}/rest/v1/${table}?${query.toString()}`, fetchOptions);
 
   if (!res.ok) {
     const body = await res.text();
@@ -44,6 +66,17 @@ export async function fetchCachedRpcFromSupabase<T>(
   params: Record<string, string>,
   cache: { revalidate: number; tags: string[] }
 ): Promise<T> {
+  if ((functionName === "get_public_category_index" || functionName === "get_public_blog_index") && !Object.keys(params).length) {
+    return publicEdge(functionName, 60, () => fetchRpcFromSupabase<T>(functionName, params));
+  }
+  return fetchRpcFromSupabase<T>(functionName, params, cache);
+}
+
+async function fetchRpcFromSupabase<T>(
+  functionName: string,
+  params: Record<string, string>,
+  cache?: { revalidate: number; tags: string[] }
+): Promise<T> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = getSupabaseServiceKey();
   if (!url || !serviceKey) {
@@ -53,12 +86,19 @@ export async function fetchCachedRpcFromSupabase<T>(
   }
 
   const query = new URLSearchParams(params);
-  const res = await fetch(`${url}/rest/v1/rpc/${encodeURIComponent(functionName)}?${query.toString()}`, {
-    method: "GET",
-    headers: getSupabaseServiceHeaders(serviceKey),
-    cache: "force-cache",
-    next: { revalidate: cache.revalidate, tags: cache.tags },
-  });
+  const fetchOptions = cache
+    ? {
+        method: "GET" as const,
+        headers: getSupabaseServiceHeaders(serviceKey),
+        cache: "force-cache" as const,
+        next: { revalidate: cache.revalidate, tags: cache.tags },
+      }
+    : {
+        method: "GET" as const,
+        headers: getSupabaseServiceHeaders(serviceKey),
+        cache: "no-store" as const,
+      };
+  const res = await fetch(`${url}/rest/v1/rpc/${encodeURIComponent(functionName)}?${query.toString()}`, fetchOptions);
 
   if (!res.ok) {
     const body = await res.text();

@@ -10,6 +10,7 @@ export function SourceArticleLink({
   className,
   style,
   onClick,
+  ariaLabel,
 }: {
   href: string;
   surface: SourceArticleSurface;
@@ -17,6 +18,7 @@ export function SourceArticleLink({
   className?: string;
   style?: CSSProperties;
   onClick?: () => void;
+  ariaLabel?: string;
 }) {
   return (
     <a
@@ -25,6 +27,7 @@ export function SourceArticleLink({
       rel="noopener noreferrer"
       className={className}
       style={style}
+      aria-label={ariaLabel}
       onClick={() => {
         trackSourceArticleClick(href, surface);
         onClick?.();

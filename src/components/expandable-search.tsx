@@ -7,7 +7,7 @@ import { SearchInput } from "./search-input";
 
 // SEED 탭의 44px 높이에 맞춘다 — 다르면 펼치고 접을 때마다 이 줄의 높이가 바뀌어 전체 읽음 버튼이
 // 살짝씩 흔들리는 것처럼 보였다.
-const COLLAPSED_SIZE = 44;
+const COLLAPSED_SIZE = 46;
 
 /**
  * 평소엔 돋보기 아이콘만 보이다가 클릭하면 그 자리에서 입력창으로 확장되는 검색 UI.
@@ -72,19 +72,8 @@ export function ExpandableSearch({
         <button
           type="button"
           aria-label="검색 열기"
+          className="expandable-search-trigger"
           onClick={() => onExpandedChange(true)}
-          style={{
-            width: COLLAPSED_SIZE,
-            height: COLLAPSED_SIZE,
-            borderRadius: "50%",
-            border: "1px solid var(--seed-color-stroke-neutral-subtle)",
-            background: "var(--seed-color-bg-layer-default)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-            flexShrink: 0,
-          }}
         >
           <Icon svg={<IconMagnifyingglassLine />} />
         </button>

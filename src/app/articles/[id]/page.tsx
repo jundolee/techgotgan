@@ -6,15 +6,14 @@ import { cache } from "react";
 import { Text } from "@seed-design/react";
 import { RelatedArticleList } from "@/components/related-article-list";
 import { ArticleReadTracker } from "@/components/article-read-tracker";
+import { ArticleDetailMobileBar } from "@/components/article-detail-mobile-bar";
 import { ArticleSummaryCopy } from "@/components/article-summary-copy";
 import { ShareButton } from "@/components/share-button";
 import { SourceArticleLink } from "@/components/source-article-link";
 import { getArticlePreview, getRelatedArticles, type ArticlePreview } from "@/lib/data/related-articles";
 import {
-  getPublicTechnologyHub,
+  getPublicTechnologyIndex,
   matchesTechnologyTermText,
-  MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES,
-  PUBLIC_TECHNOLOGY_TERMS,
   type PublicTechnologyIndexItem,
 } from "@/lib/data/public-hubs";
 import { SITE_NAME, SITE_URL } from "@/app/seo";
@@ -51,23 +50,9 @@ function isIndexableArticle(article: ArticlePreview | null): article is ArticleP
 }
 
 async function getRelatedTechnologies(title: string, summary: string): Promise<PublicTechnologyIndexItem[]> {
-  const candidates = PUBLIC_TECHNOLOGY_TERMS.filter((term) => matchesTechnologyTermText(title, summary, term.slug));
-  const related: PublicTechnologyIndexItem[] = [];
-
-  // Validate matched terms in batches and stop once the page can render its
-  // five related-hub links instead of loading every technology hub.
-  for (let offset = 0; offset < candidates.length && related.length < 5; offset += 8) {
-    const batch = candidates.slice(offset, offset + 8);
-    const hubs = await Promise.all(batch.map((term) => getPublicTechnologyHub(term.slug)));
-    batch.forEach((term, index) => {
-      const hub = hubs[index];
-      if (hub && hub.articles.length >= MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES) {
-        related.push({ term, articleCount: hub.articles.length, lastModified: hub.lastModified });
-      }
-    });
-  }
-
-  return related.slice(0, 5);
+  return (await getPublicTechnologyIndex())
+    .filter(({ term }) => matchesTechnologyTermText(title, summary, term.slug))
+    .slice(0, 5);
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
@@ -138,7 +123,19 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   ]);
 
   return (
-    <main style={{ maxWidth: 760, margin: "0 auto", padding: "24px 0 56px" }}>
+    <>
+      <main
+        className="article-detail-page"
+        style={{
+          maxWidth: 920,
+          margin: "0 auto",
+          padding: "28px clamp(18px, 3vw, 40px) 48px",
+          background: "var(--nb-surface, #fff)",
+          border: "var(--nb-border, 1px solid rgba(17, 18, 20, 0.2))",
+          borderRadius: "var(--nb-radius-md, 16px)",
+          boxShadow: "var(--nb-ledge-md, 0 3px 0 rgba(17, 18, 20, 0.14))",
+        }}
+      >
       {articleJsonLd && (
         <script
           type="application/ld+json"
@@ -184,7 +181,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             })}
           </div>
       </section>}
-      <SourceArticleLink href={article.url} surface="article_detail" style={{ display: "flex", justifyContent: "center", marginTop: 18, padding: 16, borderRadius: 14, background: "var(--seed-color-bg-brand-solid, #eb641c)", color: "white", textDecoration: "none", fontWeight: 700 }}>원문 읽기 ↗</SourceArticleLink>
+      <SourceArticleLink
+        href={article.url}
+        surface="article_detail"
+        className="article-detail-inline-cta"
+      >
+        원문 읽기 ↗
+      </SourceArticleLink>
       {relatedTechnologies.length > 0 && (
         <section aria-labelledby="related-technology-hubs" style={{ display: "grid", gap: 10, marginTop: 20 }}>
           <Text as="h2" id="related-technology-hubs" textStyle="t5Bold" color="fg.neutral">
@@ -211,6 +214,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       <div style={{ marginTop: 28 }}>
         <RelatedArticleList articleId={article.id} items={related.map((item) => ({ ...item, href: `/articles/${encodeURIComponent(item.id)}` }))} />
       </div>
-    </main>
+      </main>
+      <ArticleDetailMobileBar sourceUrl={article.url} sourceTitle={article.sourceTitle} />
+    </>
   );
 }

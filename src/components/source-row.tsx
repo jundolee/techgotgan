@@ -23,6 +23,7 @@ export function SourceRow({ source }: { source: Source }) {
 
   return (
     <li
+      id={"source-" + source.id}
       style={{
         border: "1px solid var(--seed-color-stroke-neutral-subtle)",
         borderRadius: 12,

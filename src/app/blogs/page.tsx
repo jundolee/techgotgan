@@ -6,6 +6,9 @@ import { PageHeader } from "@/components/page-header";
 import { AudienceLandingActionLink } from "@/components/audience-landing-action-link";
 import { ShareButton } from "@/components/share-button";
 import { SITE_URL, getPublicBlogIndex } from "@/lib/data/public-hubs";
+import { listSourceOptions } from "@/lib/data/source-options";
+import { formatSourceStats } from "@/lib/source-selection";
+import styles from "./directory.module.css";
 import { SITE_NAME } from "@/app/seo";
 
 // 공개 허브는 Supabase 읽기 모듈을 함께 번들링하므로 기본 Node.js 런타임을 사용한다.
@@ -28,7 +31,9 @@ export const metadata: Metadata = {
 export default async function BlogsPage() {
   // 빌드 환경에 데이터베이스 자격 증명이 없어도, 배포 요청 시점의 캐시된 공개 데이터를 렌더링한다.
   await connection();
-  const blogs = await getPublicBlogIndex();
+  const [blogs, sources] = await Promise.all([getPublicBlogIndex(), listSourceOptions()]);
+  const statsById = new Map(sources.map(({ id, stats }) => [id, stats]));
+  const archives = sources.filter((source) => source.active === false && source.stats?.total !== 0);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -110,6 +115,7 @@ export default async function BlogsPage() {
         <AudienceLandingActionLink href="/for-product-teams" action="blog_directory_entry">기획자·개발자별 활용 방법 →</AudienceLandingActionLink>
       </p>
 
+      {archives.length > 0 && <Link className={styles.jump} href="#archive">수집을 중단한 블로그 보기 ({archives.length}) ↓</Link>}
       <section aria-labelledby="blog-list">
         <Text as="h2" id="blog-list" textStyle="t6Bold" color="fg.neutral" style={{ marginBottom: 16 }}>
           활성 블로그 ({blogs.length})
@@ -120,50 +126,50 @@ export default async function BlogsPage() {
           </Text>
         ) : (
           <ul style={{ display: "flex", flexDirection: "column", gap: 12, listStyle: "none" }}>
-            {blogs.map((blog) => (
-              <li key={blog.slug}>
-                {blog.hasArticles ? (
-                  <Link
-                    href={`/blogs/${encodeURIComponent(blog.slug)}`}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 5,
-                      padding: 16,
-                      border: "1px solid var(--seed-color-stroke-neutral-subtle)",
-                      borderRadius: 12,
-                    }}
-                  >
-                    <Text as="h3" textStyle="t5Bold" color="fg.neutral">{blog.displayName}</Text>
-                    <Text as="p" textStyle="t2Regular" color="var(--seed-color-fg-neutral-muted)">{blog.host}</Text>
-                    <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)">
-                      최근 글: {blog.latestArticleTitle}
-                    </Text>
-                  </Link>
-                ) : (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 5,
-                      padding: 16,
-                      border: "1px solid var(--seed-color-stroke-neutral-subtle)",
-                      borderRadius: 12,
-                      opacity: 0.7,
-                    }}
-                  >
-                    <Text as="h3" textStyle="t5Bold" color="fg.neutral">{blog.displayName}</Text>
-                    <Text as="p" textStyle="t2Regular" color="var(--seed-color-fg-neutral-muted)">{blog.host}</Text>
-                    <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)">
-                      아직 수집된 글이 없습니다.
-                    </Text>
-                  </div>
-                )}
-              </li>
-            ))}
+            {blogs.map((blog) => {
+              const stats = statsById.get(blog.id);
+              const hasArticles = blog.hasArticles || (stats?.total ?? 0) > 0;
+              const details = (
+                <>
+                  <h3>{blog.displayName}</h3>
+                  <small>{blog.host}</small>
+                  {stats && <span>{formatSourceStats(stats)}</span>}
+                  {blog.latestArticleTitle && <span>최근 글: {blog.latestArticleTitle}</span>}
+                  {!hasArticles && <span>아직 수집된 글이 없습니다.</span>}
+                </>
+              );
+              return (
+                <li key={blog.id}>
+                  {hasArticles ? (
+                    <Link className={styles.card} prefetch={false} href={`/blogs/${encodeURIComponent(blog.slug)}`}>{details}</Link>
+                  ) : (
+                    <div className={styles.card}>{details}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
+      {archives.length > 0 && (
+        <section id="archive" aria-labelledby="archive-heading">
+          <Text as="h2" id="archive-heading" textStyle="t6Bold" color="fg.neutral">
+            보관 블로그 ({archives.length})
+          </Text>
+          <p className={styles.note}>새 글 수집을 멈춘 블로그예요. 이전에 수집한 글을 볼 수 있지만 원문 링크는 열리지 않을 수 있어요.</p>
+          <ul className={styles.archive}>
+            {archives.map(({ id, label, stats }) => (
+              <li key={id}>
+                <Link className={styles.card} prefetch={false} href={`/?source=${encodeURIComponent(id)}&filter=all`}>
+                  <h3>{label}</h3>
+                  {stats && <span>{formatSourceStats(stats)}</span>}
+                  <span>보관한 글 보기 →</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }
