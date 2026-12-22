@@ -40,6 +40,23 @@ test("successful checks save validators across sweeps, 304 skips XML and databas
   assert.equal(requests, 4);
 });
 
+test("relative RSS item links resolve against the feed publisher instead of the Techgotgan host", async (t) => {
+  const feedUrl = "https://tech.kakaobank.com/index.xml";
+  const relativeXml = '<rss version="2.0"><channel><title>KakaoBank</title><item><title>신입 개발자 이야기</title><link>/posts/2612-junior-sessak-growth/</link><enclosure url="/images/cover.png" type="image/png"/></item></channel></rss>';
+  t.mock.method(globalThis, "fetch", async () => new Response(relativeXml, {
+    headers: { "content-type": "application/rss+xml" },
+  }));
+
+  const result = await parseFeed(feedUrl);
+
+  assert.equal(result.articles[0].url, "https://tech.kakaobank.com/posts/2612-junior-sessak-growth/");
+  assert.equal(result.articles[0].thumbnailUrl, "https://tech.kakaobank.com/images/cover.png");
+  assert.equal(
+    result.articles[0].dedupKey,
+    "url:https://tech.kakaobank.com/posts/2612-junior-sessak-growth",
+  );
+});
+
 test("a failed write or invalid XML never advances the committed validator", async (t) => {
   hydrateFeedValidators({ publisher: validator });
   let body = xml;
