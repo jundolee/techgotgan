@@ -247,22 +247,23 @@ export async function parseFeed(feedUrl: string): Promise<ParsedFeed> {
   }
 
   const articles = (feed.items ?? [])
-    .filter((item) => item.link && item.title)
-    .map((item) => {
-      const url = item.link as string;
+    .flatMap((item) => {
+      if (!item.link || !item.title) return [];
+      const url = resolveUrl(item.link as string, feedUrl);
+      if (!url) return [];
       const title = item.title as string;
       const publishedAt = item.isoDate ?? (item.pubDate ? new Date(item.pubDate).toISOString() : null);
       const { excerpt, thumbnailUrl } = extractFeedItemDetails(item as Record<string, unknown>, url);
       const guid = (item.guid as string | undefined) ?? (item as Record<string, unknown>).id;
 
-      return {
+      return [{
         title,
         url,
         excerpt,
         thumbnailUrl,
         publishedAt: publishedAt ?? null,
         dedupKey: computeDedupKey({ guid: (guid as string) ?? null, url, title }),
-      } satisfies NormalizedArticle;
+      } satisfies NormalizedArticle];
     });
 
   return { title: feed.title?.trim() || null, articles };
