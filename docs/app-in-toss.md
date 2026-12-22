@@ -40,7 +40,7 @@ npx supabase secrets set APP_IN_TOSS_APP_NAME=techgotgan
 
 ## 무료 글 수집 일정
 
-`.github/workflows/techgotgan-maintenance.yml`은 현재 Node 수집 코드를 사용해요. 16개 shard를 첫 수집과 재시도로 나누고, 첫 수집은 shard 사이 3분, 재시도는 1분 간격을 둬 외부 블로그 요청이 몰리지 않게 해요. `vercel.json`의 cron은 제거했어요.
+`.github/workflows/techgotgan-maintenance.yml`은 현재 Node 수집 코드를 사용해요. 기본 일일 수집과 재시도는 기존 16개 shard 흐름을 유지해요. 별도의 `ingest-refresh` 작업은 Supabase pg_cron이 매시 UTC 7분·37분(한국시간도 7분·37분)에 디스패치하고, 각 출처의 마지막 성공 시각을 기준으로 현재 30분 구간에 아직 확인하지 않은 출처만 읽어요. 피드 ETag/Last-Modified 조건부 요청을 유지하고, 이 빠른 경로에서는 피드 복구와 썸네일 보충을 실행하지 않아요. `vercel.json`의 cron은 제거했어요.
 
 GitHub 저장소 Settings → Secrets and variables → Actions에 아래 값을 등록해요.
 

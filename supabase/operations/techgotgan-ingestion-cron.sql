@@ -18,7 +18,7 @@ declare
   github_token text;
   request_id bigint;
 begin
-  if p_task not in ('ingest-first', 'ingest-retry', 'ingest-catchup') then
+  if p_task not in ('ingest-first', 'ingest-retry', 'ingest-catchup', 'ingest-refresh') then
     raise exception 'Unsupported Techgotgan ingestion task: %', p_task;
   end if;
 
@@ -89,6 +89,25 @@ select cron.schedule(
   '17 3 * * *',
   $job$ select techgotgan_internal.dispatch_ingestion_task('ingest-catchup'); $job$
 );
+
+-- Keep every active publisher within one 30-minute UTC-aligned refresh window.
+-- Offset the slots away from the top of the hour and replace an existing job safely.
+do $refresh$
+declare
+  existing_job_id bigint;
+begin
+  for existing_job_id in
+    select jobid from cron.job where jobname = 'techgotgan-ingest-refresh-30m'
+  loop
+    perform cron.unschedule(existing_job_id);
+  end loop;
+  perform cron.schedule(
+    'techgotgan-ingest-refresh-30m',
+    '7,37 * * * *',
+    $job$ select techgotgan_internal.dispatch_ingestion_task('ingest-refresh'); $job$
+  );
+end;
+$refresh$;
 
 -- Verify the jobs after applying:
 -- select jobid, jobname, schedule, active

@@ -1,7 +1,7 @@
 name: Techgotgan data maintenance
 
 on:
-  # Morning ingestion is dispatched exclusively by Supabase pg_cron (see supabase/operations).
+  # Ingestion cadence is dispatched by Supabase pg_cron (see supabase/operations).
   schedule:
     - cron: "35 6 * * *" # 15:35 KST, high-frequency sources only
     - cron: "45 23 * * *"
@@ -18,6 +18,7 @@ on:
         options:
           - ingest-audit
           - ingest-frequent
+          - ingest-refresh
           - ingest-first
           - ingest-retry
           - ingest-catchup
@@ -40,7 +41,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ (github.event.schedule == '35 6 * * *' || inputs.task == 'ingest-audit' || inputs.task == 'ingest-frequent' || inputs.task == 'refresh-discovery' || inputs.task == 'ingest-first' || inputs.task == 'ingest-retry' || inputs.task == 'ingest-catchup' || inputs.task == 'backfill-missing-tags') && 'techgotgan-ingestion' || format('techgotgan-maintenance-{0}', github.event.schedule || inputs.task || 'manual') }}
+  group: ${{ (github.event.schedule == '35 6 * * *' || inputs.task == 'ingest-audit' || inputs.task == 'ingest-frequent' || inputs.task == 'ingest-refresh' || inputs.task == 'refresh-discovery' || inputs.task == 'ingest-first' || inputs.task == 'ingest-retry' || inputs.task == 'ingest-catchup' || inputs.task == 'backfill-missing-tags') && 'techgotgan-ingestion' || format('techgotgan-maintenance-{0}', github.event.schedule || inputs.task || 'manual') }}
   cancel-in-progress: false
 
 jobs:
@@ -76,8 +77,8 @@ jobs:
             esac
           fi
           echo "task=$task" >> "$GITHUB_OUTPUT"
-      - name: Run first ingestion sweep
-        if: ${{ steps.select-task.outputs.task == 'ingest-first' || steps.select-task.outputs.task == 'ingest-audit' }}
+      - name: Run first or 30-minute ingestion sweep
+        if: ${{ steps.select-task.outputs.task == 'ingest-first' || steps.select-task.outputs.task == 'ingest-audit' || steps.select-task.outputs.task == 'ingest-refresh' }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -90,6 +91,8 @@ jobs:
         run: |
           if [ "${{ steps.select-task.outputs.task }}" = "ingest-audit" ]; then
             npm run cron:ingest -- first --fast --audit
+          elif [ "${{ steps.select-task.outputs.task }}" = "ingest-refresh" ]; then
+            npm run cron:ingest -- first --fast --refresh-30m
           elif [ "$FAST_INGEST_SWEEP" = "true" ]; then
             npm run cron:ingest -- first --fast
           else
@@ -217,7 +220,7 @@ jobs:
           ORPHAN_THUMBNAIL_EXPECTED_INVENTORY_DIGEST: ${{ vars.ORPHAN_THUMBNAIL_EXPECTED_INVENTORY_DIGEST }}
         run: npm run cleanup:orphan-thumbnails
       - name: Confirm and recover broken feeds
-        if: ${{ !cancelled() && startsWith(steps.select-task.outputs.task, 'ingest-') }}
+        if: ${{ !cancelled() && startsWith(steps.select-task.outputs.task, 'ingest-') && steps.select-task.outputs.task != 'ingest-refresh' }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
@@ -230,7 +233,7 @@ jobs:
           DISCOVERY_REFRESH_SECRET: ${{ secrets.DISCOVERY_REFRESH_SECRET }}
         run: npx --no-install tsx --conditions react-server scripts/build-discovery-snapshot.ts ${{ (inputs.task == 'refresh-discovery' || inputs.task == 'backfill-missing-tags') && '--force' || '' }}
       - name: Fill missing thumbnails outside the ingestion budget
-        if: ${{ !cancelled() && startsWith(steps.select-task.outputs.task, 'ingest-') }}
+        if: ${{ !cancelled() && startsWith(steps.select-task.outputs.task, 'ingest-') && steps.select-task.outputs.task != 'ingest-refresh' }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
