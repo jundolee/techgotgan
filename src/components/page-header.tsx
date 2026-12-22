@@ -23,7 +23,7 @@ export function PageHeader({
         <BrandLink />
         {exploreMenu && (
           <nav className="page-header-desktop-nav" aria-label="주요 메뉴">
-            <Link href="/blogs">기업 블로그</Link>
+            <Link href="/blogs">회사별 기술 블로그</Link>
             <Link href="/digest">주간 큐레이션</Link>
             <Link href="/technologies">기술별 글</Link>
             <Link href="/cases">문제 해결 사례</Link>
@@ -56,7 +56,7 @@ export function PageHeader({
               </span>
             </summary>
             <nav aria-label="콘텐츠 탐색">
-              <Link href="/blogs">기업 블로그</Link>
+              <Link href="/blogs">회사별 기술 블로그</Link>
               <Link href="/digest">주간 큐레이션</Link>
               <Link href="/technologies">기술별 글</Link>
               <Link href="/cases">문제 해결 사례</Link>
