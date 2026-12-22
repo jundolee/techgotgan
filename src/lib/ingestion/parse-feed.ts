@@ -38,7 +38,8 @@ async function parseUrl(sourceUrl: string, requestUrl: string, signal?: AbortSig
       signal: requestSignal,
     });
 
-    if (response.status === 304 && matching) return { feed: null, validator: matching };
+    const baseUrl = proxy ? sourceUrl : finalUrl;
+    if (response.status === 304 && matching) return { feed: null, validator: matching, baseUrl };
     if (!response.ok) {
       await response.body?.cancel();
       // Broken conditional request implementations must not poison the next sweep.
@@ -69,6 +70,7 @@ async function parseUrl(sourceUrl: string, requestUrl: string, signal?: AbortSig
     const lastModified = headers["last-modified"];
     return {
       feed,
+      baseUrl,
       validator: etag || lastModified ? { requestUrl, finalUrl, etag, lastModified } : undefined,
     };
   }
@@ -277,13 +279,14 @@ export async function parseFeed(feedUrl: string, signal?: AbortSignal, previous?
     }
   }
 
-  const { feed, validator } = response;
+  const { feed, validator, baseUrl } = response;
   if (!feed) return { title: null, articles: [], notModified: true, validator };
 
   const articles = (feed.items ?? [])
     .filter((item) => item.link && item.title)
     .map((item) => {
-      const url = item.link as string;
+      const url = resolveUrl(item.link as string, baseUrl);
+      if (!url) return null;
       const title = item.title as string;
       const publishedAt = item.isoDate ?? (item.pubDate ? new Date(item.pubDate).toISOString() : null);
       const { excerpt, thumbnailUrl } = extractFeedItemDetails(item as Record<string, unknown>, url);
@@ -297,7 +300,8 @@ export async function parseFeed(feedUrl: string, signal?: AbortSignal, previous?
         publishedAt: publishedAt ?? null,
         dedupKey: computeDedupKey({ guid: (guid as string) ?? null, url, title }),
       } satisfies NormalizedArticle;
-    });
+    })
+    .filter((article): article is NormalizedArticle => article !== null);
 
   return { title: feed.title?.trim() || null, articles, validator };
 }
