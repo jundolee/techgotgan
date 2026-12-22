@@ -30,5 +30,5 @@ Google Search Console의 평균 게재순위는 노출별 사이트 상단 결�
 - PR #305를 10:38:45 UTC에 현재 Cloudflare Worker 소스 브랜치에 병합했다. 일반 배포는 KV bulk write 한도 오류 `10048`로 Worker 업로드 전에 중단됐고, 저장소 배포 문서의 direct fallback으로 재배포했다.
 - Cloudflare Worker 버전 `530b634d-6fde-4f10-b60d-90b8787c58bb`가 10:41:30 UTC에 100% 트래픽으로 배포됐다. `/blogs`의 title·H1·description, 공통 헤더 링크 문구, 전체 글 검색 링크가 Production에 반영됐다. Production canonical은 `/blogs` 자체 URL이고 robots는 `index, follow`다.
 - Production의 `/blogs`, `/topics`, `/technologies`, `/sitemap.xml`은 HTTP 200을 반환했다. 홈페이지와 두 디렉터리의 sitemap `lastmod`는 `2026-12-22T10:39:24.655416+00:00`였다.
-- Search Console URL 검사는 `/blogs`가 등록된 상태, 크롤링 허용, fetch 성공, 색인 허용이라고 표시했다. 마지막 크롤링은 배포 전인 2026-12-21 13:47:24 KST였다. 따라서 한 번 색인 생성을 요청했고 “URL이 우선순위 크롤링 대기열에 추가되었습니다”라는 접수를 확인했다. Google의 재크롤링·새 title 반영·검색어별 순위 변화는 아직 확인되지 않았다.
+- Search Console URL 검사는 `/blogs`가 등록된 상태, 크롤링 허용, fetch 성공, 색인 허용이라고 표시했다. 사용자 선언 canonical과 Google 선택 canonical은 모두 검사한 `/blogs` URL이었다. 마지막 크롤링은 배포 전인 2026-12-21 13:47:24 KST (04:47:24 UTC)였다. 따라서 한 번 색인 생성을 요청했고 “URL이 우선순위 크롤링 대기열에 추가되었습니다”라는 접수를 확인했다. Google의 재크롤링·새 title 반영·검색어별 순위 변화는 아직 확인되지 않았다.
 - 목표 순위는 아직 달성되지 않았다. 첫 기준선 이후 Search Console에 반영된 정확 검색어별 28일 노출·클릭·CTR·순위와 페이지 행을 계속 기록한다.
