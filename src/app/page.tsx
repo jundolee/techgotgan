@@ -198,7 +198,7 @@ export default async function Home({
         <div className={discoveryStyles.primary}>
           <span className={discoveryStyles.label}>빠른 탐색</span>
           <div className={discoveryStyles.links}>
-            <Link className={discoveryStyles.featured} href="/blogs">기업 블로그</Link>
+            <Link className={discoveryStyles.featured} href="/blogs">회사별 기술 블로그</Link>
             <Link href="/cases">문제 해결 사례</Link>
             <Link href="/guides">실무 가이드</Link>
             <Link href="/technologies">기술별 최신 글</Link>
