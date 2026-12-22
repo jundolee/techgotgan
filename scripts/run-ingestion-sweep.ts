@@ -1,4 +1,4 @@
-import { ingestionCycleStart } from "@/lib/ingestion/cron-sharding";
+import { ingestionCycleStart, ingestionWindowStart } from "@/lib/ingestion/cron-sharding";
 import { hydrateFeedValidators, snapshotFeedValidators, type FeedValidator } from "@/lib/ingestion/feed-validators";
 import { readMaintenanceJson, writeMaintenanceJson } from "./maintenance-storage";
 import { setTimeout as delay } from "node:timers/promises";
@@ -17,7 +17,11 @@ async function main() {
   const options = new Set(process.argv.slice(3));
   const dryRun = options.has("--dry-run");
   const fast = options.has("--fast");
+  const refresh30m = options.has("--refresh-30m");
   const plan = getIngestionSweepPlan(sweepArg);
+  if (refresh30m && options.has("--frequent")) {
+    throw new Error("The 30-minute refresh window cannot be combined with --frequent");
+  }
   const delayBetweenShards = fast ? 0 : plan.delayBetweenShards;
   if (dryRun) {
     console.log(JSON.stringify({ ...plan, delayBetweenShards, totalSpacingMs: (plan.shards.length - 1) * delayBetweenShards }));
@@ -31,7 +35,12 @@ async function main() {
   // Manual audit populates the dashboard without clearing successful checks
   // or hammering a publisher on repeated dispatches.
   const interval = frequent ? 4 : options.has("--audit") ? 2 : 0;
-  const cycleStart = interval ? new Date(Date.now() - interval * 3600_000).toISOString() : ingestionCycleStart(new Date());
+  const now = new Date();
+  const cycleStart = refresh30m
+    ? ingestionWindowStart(now, 30)
+    : interval
+      ? new Date(now.getTime() - interval * 3600_000).toISOString()
+      : ingestionCycleStart(now);
   const summaries: SourceResult[] = [];
   console.log("Ingestion cycle", cycleStart);
   let previous: Record<string, FeedValidator> | undefined;

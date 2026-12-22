@@ -18,6 +18,14 @@ export function ingestionCycleStart(now: Date): string {
   return start.toISOString();
 }
 
+export function ingestionWindowStart(now: Date, intervalMinutes: number): string {
+  if (!Number.isSafeInteger(intervalMinutes) || intervalMinutes <= 0) {
+    throw new Error("Ingestion window must be a positive number of whole minutes");
+  }
+  const intervalMs = intervalMinutes * 60_000;
+  return new Date(Math.floor(now.getTime() / intervalMs) * intervalMs).toISOString();
+}
+
 export function needsIngestion(lastSuccess: string | null, cycle: string): boolean {
   return !lastSuccess || !(Date.parse(lastSuccess) >= Date.parse(cycle));
 }
