@@ -43,6 +43,17 @@ const ENGINEERING_BOX_METAS = [
 ];
 
 const CLOSE_ANIMATION_DURATION_MS = 160;
+const MOBILE_SHEET_BREAKPOINT_PX = 768;
+
+function isMobileSheetViewport(): boolean {
+  return typeof window !== "undefined" && window.innerWidth <= MOBILE_SHEET_BREAKPOINT_PX;
+}
+
+function shouldDismissFromDrag(deltaY: number, startTime: number): boolean {
+  const elapsedMs = Math.max(1, Date.now() - startTime);
+  const velocityPxPerMs = deltaY / elapsedMs;
+  return deltaY > 84 || (deltaY > 36 && velocityPxPerMs > 0.45);
+}
 
 function formatDate(value: string | null): string | null {
   if (!value) return null;
@@ -161,13 +172,25 @@ export function ArticlePreviewPanel({
   const isClosingRef = useRef(false);
 
   const dragStartYRef = useRef<number | null>(null);
+  const dragStartTimeRef = useRef<number>(0);
   const currentDragYRef = useRef<number>(0);
   const isDraggingRef = useRef<boolean>(false);
+
+  const resetSheetPosition = useCallback(() => {
+    if (dialogRef.current) {
+      dialogRef.current.style.transition = "transform 0.24s cubic-bezier(0.16, 1, 0.3, 1)";
+      dialogRef.current.style.transform = "translateY(0)";
+    }
+    if (backdropRef.current) {
+      backdropRef.current.style.transition = "opacity 0.24s ease";
+      backdropRef.current.style.opacity = "1";
+    }
+  }, []);
 
   const beginCloseAnimation = useCallback(() => {
     if (isClosingRef.current) return false;
     isClosingRef.current = true;
-    const isMobile = typeof window !== "undefined" && window.innerWidth <= 640;
+    const isMobile = isMobileSheetViewport();
     if (dialogRef.current) {
       dialogRef.current.style.animation = "none";
       dialogRef.current.style.transition = `transform ${CLOSE_ANIMATION_DURATION_MS}ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease`;
@@ -248,10 +271,13 @@ export function ArticlePreviewPanel({
   }, [currentArticle.id]);
 
   function handleTouchStart(e: React.TouchEvent) {
+    if (!isMobileSheetViewport() || isClosingRef.current || e.touches.length !== 1) return;
     dragStartYRef.current = e.touches[0].clientY;
+    dragStartTimeRef.current = Date.now();
     currentDragYRef.current = 0;
     isDraggingRef.current = true;
     if (dialogRef.current) {
+      dialogRef.current.style.animation = "none";
       dialogRef.current.style.transition = "none";
     }
     if (backdropRef.current) {
@@ -262,7 +288,7 @@ export function ArticlePreviewPanel({
   }
 
   function handleTouchMove(e: React.TouchEvent) {
-    if (!isDraggingRef.current || dragStartYRef.current === null) return;
+    if (!isDraggingRef.current || dragStartYRef.current === null || e.touches.length !== 1) return;
     const currentY = e.touches[0].clientY;
     const deltaY = currentY - dragStartYRef.current;
     if (deltaY > 0) {
@@ -271,13 +297,16 @@ export function ArticlePreviewPanel({
         dialogRef.current.style.transform = `translateY(${deltaY}px)`;
       }
       if (backdropRef.current) {
-        const opacity = Math.max(0.2, 1 - deltaY / 400);
+        const opacity = Math.max(0.2, 1 - deltaY / 380);
         backdropRef.current.style.opacity = String(opacity);
       }
     } else {
       currentDragYRef.current = 0;
       if (dialogRef.current) {
         dialogRef.current.style.transform = "translateY(0)";
+      }
+      if (backdropRef.current) {
+        backdropRef.current.style.opacity = "1";
       }
     }
   }
@@ -286,17 +315,10 @@ export function ArticlePreviewPanel({
     if (!isDraggingRef.current) return;
     isDraggingRef.current = false;
     const deltaY = currentDragYRef.current;
-    if (deltaY > 70) {
+    if (shouldDismissFromDrag(deltaY, dragStartTimeRef.current)) {
       handleClose();
-    } else {
-      if (dialogRef.current) {
-        dialogRef.current.style.transition = "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)";
-        dialogRef.current.style.transform = "translateY(0)";
-      }
-      if (backdropRef.current) {
-        backdropRef.current.style.transition = "opacity 0.25s ease";
-        backdropRef.current.style.opacity = "1";
-      }
+    } else if (deltaY > 0) {
+      resetSheetPosition();
     }
     dragStartYRef.current = null;
     currentDragYRef.current = 0;
@@ -304,49 +326,92 @@ export function ArticlePreviewPanel({
 
   function handleTouchCancel() {
     if (isClosingRef.current) return;
+    const hadDrag = isDraggingRef.current && currentDragYRef.current > 0;
     isDraggingRef.current = false;
     dragStartYRef.current = null;
     currentDragYRef.current = 0;
-    if (dialogRef.current) {
-      dialogRef.current.style.transition = "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)";
-      dialogRef.current.style.transform = "translateY(0)";
-    }
-    if (backdropRef.current) {
-      backdropRef.current.style.transition = "opacity 0.25s ease";
-      backdropRef.current.style.opacity = "1";
+    if (hadDrag) {
+      resetSheetPosition();
     }
   }
 
   const bodyTouchStartYRef = useRef<number | null>(null);
+  const bodyTouchStartXRef = useRef<number | null>(null);
+  const bodyDragStartTimeRef = useRef<number>(0);
   const isPullingDownFromTopRef = useRef<boolean>(false);
+  const bodyGestureLockedScrollRef = useRef<boolean>(false);
 
   function handleBodyTouchStart(e: React.TouchEvent) {
+    if (!isMobileSheetViewport() || isClosingRef.current || e.touches.length !== 1) {
+      bodyTouchStartYRef.current = null;
+      bodyTouchStartXRef.current = null;
+      isPullingDownFromTopRef.current = false;
+      bodyGestureLockedScrollRef.current = true;
+      return;
+    }
+
     if (bodyRef.current && bodyRef.current.scrollTop <= 0) {
       bodyTouchStartYRef.current = e.touches[0].clientY;
+      bodyTouchStartXRef.current = e.touches[0].clientX;
       isPullingDownFromTopRef.current = false;
+      bodyGestureLockedScrollRef.current = false;
     } else {
       bodyTouchStartYRef.current = null;
+      bodyTouchStartXRef.current = null;
       isPullingDownFromTopRef.current = false;
+      bodyGestureLockedScrollRef.current = true;
     }
   }
 
   function handleBodyTouchMove(e: React.TouchEvent) {
-    if (bodyTouchStartYRef.current === null || !bodyRef.current) return;
-    const currentY = e.touches[0].clientY;
-    const deltaY = currentY - bodyTouchStartYRef.current;
+    if (
+      bodyTouchStartYRef.current === null ||
+      bodyTouchStartXRef.current === null ||
+      !bodyRef.current ||
+      bodyGestureLockedScrollRef.current ||
+      e.touches.length !== 1
+    ) {
+      return;
+    }
 
-    // 본문 스크롤이 최상단인 상태에서 아래로 당길 때만 바텀시트 닫기 제스처로 전환
-    if (bodyRef.current.scrollTop <= 0 && deltaY > 10) {
-      isPullingDownFromTopRef.current = true;
-      const dragY = deltaY - 10;
+    const currentY = e.touches[0].clientY;
+    const currentX = e.touches[0].clientX;
+    const deltaY = currentY - bodyTouchStartYRef.current;
+    const deltaX = currentX - bodyTouchStartXRef.current;
+
+    if (!isPullingDownFromTopRef.current) {
+      // 본문 위로 스크롤하거나 가로 제스처로 시작된 터치는 닫기 제스처로 전환하지 않는다.
+      if (
+        deltaY < -4 ||
+        bodyRef.current.scrollTop > 0 ||
+        (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 8)
+      ) {
+        bodyGestureLockedScrollRef.current = true;
+        return;
+      }
+
+      // 본문 스크롤이 최상단인 상태에서 수직 아래로 당길 때만 바텀시트 닫기 제스처로 전환
+      if (bodyRef.current.scrollTop <= 0 && deltaY > 12 && Math.abs(deltaY) > Math.abs(deltaX)) {
+        isPullingDownFromTopRef.current = true;
+        bodyDragStartTimeRef.current = Date.now();
+        if (dialogRef.current) {
+          dialogRef.current.style.animation = "none";
+          dialogRef.current.style.transition = "none";
+        }
+        if (backdropRef.current) {
+          backdropRef.current.style.transition = "none";
+        }
+      }
+    }
+
+    if (isPullingDownFromTopRef.current) {
+      const dragY = Math.max(0, deltaY - 12);
       currentDragYRef.current = dragY;
       if (dialogRef.current) {
-        dialogRef.current.style.transition = "none";
         dialogRef.current.style.transform = `translateY(${dragY}px)`;
       }
       if (backdropRef.current) {
-        backdropRef.current.style.transition = "none";
-        const opacity = Math.max(0.2, 1 - dragY / 400);
+        const opacity = dragY > 0 ? Math.max(0.2, 1 - dragY / 380) : 1;
         backdropRef.current.style.opacity = String(opacity);
       }
     }
@@ -356,35 +421,28 @@ export function ArticlePreviewPanel({
     if (isPullingDownFromTopRef.current) {
       isPullingDownFromTopRef.current = false;
       const deltaY = currentDragYRef.current;
-      if (deltaY > 75) {
+      if (shouldDismissFromDrag(deltaY, bodyDragStartTimeRef.current)) {
         handleClose();
       } else {
-        if (dialogRef.current) {
-          dialogRef.current.style.transition = "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)";
-          dialogRef.current.style.transform = "translateY(0)";
-        }
-        if (backdropRef.current) {
-          backdropRef.current.style.transition = "opacity 0.25s ease";
-          backdropRef.current.style.opacity = "1";
-        }
+        resetSheetPosition();
       }
     }
     bodyTouchStartYRef.current = null;
+    bodyTouchStartXRef.current = null;
+    bodyGestureLockedScrollRef.current = false;
     currentDragYRef.current = 0;
   }
 
   function handleBodyTouchCancel() {
     if (isClosingRef.current) return;
+    const wasPulling = isPullingDownFromTopRef.current;
     bodyTouchStartYRef.current = null;
+    bodyTouchStartXRef.current = null;
     isPullingDownFromTopRef.current = false;
+    bodyGestureLockedScrollRef.current = false;
     currentDragYRef.current = 0;
-    if (dialogRef.current) {
-      dialogRef.current.style.transition = "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1)";
-      dialogRef.current.style.transform = "translateY(0)";
-    }
-    if (backdropRef.current) {
-      backdropRef.current.style.transition = "opacity 0.25s ease";
-      backdropRef.current.style.opacity = "1";
+    if (wasPulling) {
+      resetSheetPosition();
     }
   }
 
@@ -409,10 +467,12 @@ export function ArticlePreviewPanel({
       }
       if (event.key !== "Tab") return;
 
-      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-        "a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])"
-      );
-      if (!focusable?.length) {
+      const focusable = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>(
+          "a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])"
+        ) ?? []
+      ).filter((el) => el.getClientRects().length > 0);
+      if (!focusable.length) {
         event.preventDefault();
         dialogRef.current?.focus();
         return;
@@ -486,31 +546,16 @@ export function ArticlePreviewPanel({
         >
           <button
             type="button"
+            className="article-preview-header-back"
             onClick={handleClose}
             onTouchStart={(e) => e.stopPropagation()}
             onTouchMove={(e) => e.stopPropagation()}
             onTouchEnd={(e) => e.stopPropagation()}
-            style={{
-              border: 0,
-              background: "none",
-              color: "var(--seed-color-fg-neutral-muted)",
-              cursor: "pointer",
-              font: "inherit",
-              fontSize: 14,
-              fontWeight: 600,
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-              padding: "8px 10px",
-              borderRadius: 8,
-              minHeight: 40,
-              touchAction: "manipulation",
-            }}
           >
             ← 목록으로
           </button>
           <div
-            style={{ display: "flex", alignItems: "center", gap: 8 }}
+            className="article-preview-header-actions"
             onTouchStart={(e) => e.stopPropagation()}
             onTouchMove={(e) => e.stopPropagation()}
             onTouchEnd={(e) => e.stopPropagation()}
@@ -524,21 +569,8 @@ export function ArticlePreviewPanel({
             <button
               type="button"
               aria-label="닫기"
+              className="article-preview-close-btn"
               onClick={handleClose}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: "50%",
-                border: 0,
-                background: "var(--seed-color-bg-neutral-weak)",
-                color: "inherit",
-                cursor: "pointer",
-                fontSize: 20,
-                display: "grid",
-                placeItems: "center",
-                lineHeight: 1,
-                touchAction: "manipulation",
-              }}
             >
               ×
             </button>
@@ -715,14 +747,24 @@ export function ArticlePreviewPanel({
             </>
         </div>
 
-        {/* 모바일 하단 고정 CTA 바: 언제든 손쉽게 전체 원문으로 이동 */}
+        {/* 모바일 하단 고정 엄지 존 액션 바: 한 손으로 목록 복귀 + 원문 이동 */}
         <div className="article-preview-bottom-bar">
+          <button
+            type="button"
+            onClick={handleClose}
+            className="article-preview-back-btn"
+            aria-label="목록으로 돌아가기"
+          >
+            <span aria-hidden="true">←</span>
+            <span>목록</span>
+          </button>
           <SourceArticleLink
             href={currentArticle.url}
             surface="article_preview"
-            className="article-preview-cta-btn"
+            className="article-preview-cta-btn article-preview-bottom-cta"
+            ariaLabel={currentArticle.sourceTitle ? `${currentArticle.sourceTitle}에서 전체 원문 읽기` : "전체 원문 읽기"}
           >
-            <span>{currentArticle.sourceTitle ? `${currentArticle.sourceTitle}에서 전체 원문 읽기` : "전체 원문 읽기"}</span>
+            <span className="article-preview-bottom-cta-label">원문 읽기</span>
             <span aria-hidden="true">↗</span>
           </SourceArticleLink>
         </div>
