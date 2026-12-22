@@ -14,8 +14,8 @@ export const runtime = "nodejs";
 export const fetchCache = "default-cache";
 
 const CANONICAL_URL = `${SITE_URL}/blogs`;
-const TITLE = "기업 기술 블로그 모음 | 회사별 사례 찾기";
-const DESCRIPTION = "기업별 기술 블로그의 최신 글을 한곳에서 찾아보세요. 문제 해결·서비스 개선 사례를 제목과 요약으로 살펴보고, 관심 있는 글은 원문으로 이어 읽을 수 있습니다.";
+const TITLE = "기업 기술 블로그 모음 | 테크 블로그 최신 글";
+const DESCRIPTION = "국내외 기업의 기술 블로그와 테크 블로그에서 새로 공개한 개발 글을 회사별로 모아봅니다. 제목·요약·태그를 검색하고 기술·주제별로 살펴본 뒤 관심 있는 글의 원문을 읽어보세요.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -69,10 +69,14 @@ export default async function BlogsPage() {
 
       <section aria-labelledby="directory-guide" style={{ display: "grid", gap: 8 }}>
         <Text as="h2" id="directory-guide" textStyle="t5Bold" color="fg.neutral">
-          회사별 기술 블로그에서 최신 글과 실제 사례 찾기
+          회사별 기술 블로그·테크 블로그 최신 글과 사례 찾기
         </Text>
         <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)">
-          회사 이름을 선택하면 해당 기술 블로그에서 최근 수집한 글을 볼 수 있습니다. 글 제목을 열어 요약과 태그를 살펴본 뒤 원문으로 이동하세요. 검색어가 정해져 있다면 전체 글에서 검색하고, 기술 용어별로 찾으려면{" "}
+          회사 이름을 선택하면 해당 기술 블로그(테크 블로그)에서 최근 수집한 글과 발행처를 확인할 수 있습니다. 글 제목을 열어 요약과 태그를 살펴본 뒤 원문으로 이동하세요. 검색어가 정해져 있다면{" "}
+          <Link href="/" style={{ color: "var(--seed-color-fg-brand)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+            전체 글 제목·요약·태그 검색
+          </Link>
+          을, 기술 용어별로 찾으려면{" "}
           <Link href="/technologies" style={{ color: "var(--seed-color-fg-brand)", textDecoration: "underline", textUnderlineOffset: 3 }}>
             React·Kubernetes 등 기술별 테크 블로그 최신 글
           </Link>

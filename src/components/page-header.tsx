@@ -28,7 +28,7 @@ export function PageHeader({
               <Link href="/cases">문제 해결 사례</Link>
               <Link href="/guides">문제 해결 가이드</Link>
               <Link href="/topics">주제별 글</Link>
-              <Link href="/blogs">블로그 목록</Link>
+              <Link href="/blogs">회사별 기술 블로그</Link>
               <Link href="/digest">주간 큐레이션</Link>
               <AudienceLandingActionLink href="/for-product-teams" action="explore_menu_entry">기획자·개발자 활용</AudienceLandingActionLink>
             </nav>
