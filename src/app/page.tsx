@@ -13,7 +13,10 @@ import { DeferredArticleList } from "@/components/deferred-article-list";
 import { ArticleListStaticPreview } from "@/components/article-list-static-preview";
 import { getCurrentUser } from "@/lib/supabase/current-user";
 import discoveryStyles from "./home-discovery.module.css";
-import { ARTICLE_VIEW_COOKIE } from "@/lib/article-feed-constants";
+import {
+  ARTICLE_DEFAULT_VIEW,
+  ARTICLE_VIEW_COOKIE,
+} from "@/lib/article-feed-constants";
 
 export const fetchCache = "default-cache";
 export const runtime = "nodejs";
@@ -70,7 +73,7 @@ export default async function Home({
     if (typeof value === "string") params.set(key, value);
   }
   const cookieStore = await cookies();
-  const initialView = cookieStore.get(ARTICLE_VIEW_COOKIE)?.value === "list" ? "list" : "card";
+  const initialView = cookieStore.get(ARTICLE_VIEW_COOKIE)?.value === "list" ? "list" : ARTICLE_DEFAULT_VIEW;
   const forceOnboardingPreview = Boolean(params.get("onboarding") || params.get("preview_onboarding"));
   const hasDismissedOnboarding = cookieStore.get(ONBOARDING_DISMISSED_COOKIE)?.value === "true";
   const deferFirstThumbnail = forceOnboardingPreview;

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ARTICLE_DEFAULT_VIEW } from "@/lib/article-feed-constants";
 
 const ROW_COUNT = 6;
 
@@ -40,7 +41,7 @@ export function ArticleListControlsSkeleton({
   );
 }
 
-export function ArticleListCardsSkeleton({ view = "card" }: { view?: "list" | "card" }) {
+export function ArticleListCardsSkeleton({ view = ARTICLE_DEFAULT_VIEW }: { view?: "list" | "card" }) {
   return (
     <ul className={`article-card-grid article-list-skeleton-grid${view === "list" ? " is-list-view" : ""}`} aria-hidden="true">
       {Array.from({ length: ROW_COUNT }, (_, index) => (
@@ -72,7 +73,7 @@ export function ArticleListCardsSkeleton({ view = "card" }: { view?: "list" | "c
   );
 }
 
-export function ArticleListSkeleton({ view = "card" }: { view?: "list" | "card" }) {
+export function ArticleListSkeleton({ view = ARTICLE_DEFAULT_VIEW }: { view?: "list" | "card" }) {
   return (
     <div aria-busy="true" aria-label="글 목록을 불러오는 중">
       <ArticleListControlsSkeleton />
