@@ -134,12 +134,22 @@ test("pg_cron owns all six ingestion dispatches without duplicate GitHub schedul
   assert.match(workflow, /cron: "15 0 \* \* \*"/);
   assert.match(workflow, /cron: "30 0 \* \* \*"/);
   assert.match(workflow, /steps\.select-task\.outputs\.task == 'ingest-catchup'/);
-  const installAndSelect = workflow.split("      - run: npm ci")[1].split("      - name: Run first ingestion sweep")[0];
+  const installAndSelect = workflow
+    .split("      - run: npm ci")[1]
+    .split("      - name: Run first or 30-minute ingestion sweep")[0];
   assert.doesNotMatch(installAndSelect, /SUPABASE_SERVICE_ROLE_KEY|OPENAI_API_KEY|PINECONE_API_KEY/);
-  const ingestionSteps = workflow.split("      - name: Run first ingestion sweep")[1].split("      - name: Run summary worker")[0];
+  const ingestionSteps = workflow
+    .split("      - name: Run first or 30-minute ingestion sweep")[1]
+    .split("      - name: Process summaries from this ingestion run")[0];
   assert.doesNotMatch(ingestionSteps, /OPENAI_API_KEY/);
   assert.match(ingestionSteps, /OPENAI_SUMMARY_ENABLED: \$\{\{ vars\.OPENAI_SUMMARY_ENABLED \|\| 'false' \}\}/);
   assert.match(ingestionSteps, /MIRROR_THUMBNAILS_ENABLED: "false"/);
+  const immediateSummaryStep = workflow
+    .split("      - name: Process summaries from this ingestion run")[1]
+    .split("      - name: Skip ingestion summary worker when disabled")[0];
+  assert.match(immediateSummaryStep, /startsWith\(steps\.select-task\.outputs\.task, 'ingest-'\)/);
+  assert.match(immediateSummaryStep, /OPENAI_API_KEY: \$\{\{ secrets\.OPENAI_API_KEY \}\}/);
+  assert.match(immediateSummaryStep, /npm run cron:summaries/);
   assert.match(workflow, /SUPABASE_SECRET_KEY: \$\{\{ secrets\.SUPABASE_SECRET_KEY \}\}/);
   assert.match(workflow, /OPENAI_SUMMARY_ENABLED: "true"/);
   assert.match(workflow, /steps\.select-task\.outputs\.task == 'summaries' && vars\.OPENAI_SUMMARY_ENABLED == 'true'/);

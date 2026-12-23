@@ -12,11 +12,11 @@
 
 ## 신규 글 처리와 처리량
 
-- `OPENAI_SUMMARY_ENABLED=true`와 `OPENAI_API_KEY`가 있을 때만 새로 삽입된 글이 `2026-10-21-full-article-v1` job으로 큐에 들어간다. 기존 글을 훑는 backfill 경로는 없다.
-- 요약 worker는 한 번에 8건, 동시 4건까지 처리한다. 각 원문 fetch는 최대 10초, OpenAI 요청은 최대 12초다. 네 개의 Vercel Cron 경로가 하루에 총 최대 32건을 처리하도록 6시간 간격으로 배치한다. 대기열이 일일 처리량보다 커지면 pending 상태로 다음 실행을 기다린다.
+- `OPENAI_SUMMARY_ENABLED=true`일 때 새로 삽입된 글만 현재 prompt 버전 `2026-10-22-plain-korean-v1`로 대기열에 들어간다. 수집 단계에는 OpenAI 키를 전달하지 않는다. 수집 workflow가 끝난 직후 같은 GitHub Actions 실행에서 요약 worker를 실행하고, 하루 네 번의 예약 실행은 대기열 복구용으로 유지한다. 기존 글을 훑는 backfill 경로는 없다.
+- Worker는 실행당 최대 24건, 동시 4건까지 처리한다. 각 원문 fetch는 최대 10초, OpenAI 요청은 최대 30초다. 새로 수집된 글은 같은 수집 실행에서 처리되며, 대기열이 24건보다 크면 다음 30분 수집 실행 또는 예약 복구 실행에서 이어서 처리한다.
 - Worker는 `claim_article_summary_jobs_by_version` RPC로 새 prompt 버전만 claim한다. 기존 excerpt job의 pending/failed 상태가 남아 있어도 새 worker가 가져가거나 내용을 바꾸지 않는다.
 - 상태 흐름은 `pending → processing → ready / unavailable / failed`다. 네트워크/모델 실패는 최대 3회 재시도하며 lease 만료 후 복구한다.
-- UI는 새 full-article 버전을 우선 사용한다. 새 버전이 없으면 기존 excerpt 버전을 읽어 구버전 요약을 그대로 보여준다. 새 요약에는 `full_article` 또는 `partial_article`, 기존 요약에는 `excerpt` 근거 안내가 표시된다.
+- UI는 새 full-article 버전을 우선 사용한다. 새 버전이 없으면 기존 excerpt 버전을 읽어 구버전 요약을 그대로 보여준다. 요약이 pending 또는 processing인 동안 10초마다 상태를 다시 확인하고 ready/failed/unavailable에서 멈춘다. 새 요약에는 `full_article` 또는 `partial_article`, 기존 요약에는 `excerpt` 근거 안내가 표시된다.
 
 ## 개인정보·외부 처리
 
@@ -29,4 +29,4 @@
 - 2026-10-21 `0017_claim_article_summary_jobs_by_version.sql`을 Supabase Dashboard SQL Editor에서 수동 적용했다. 새 RPC의 `SECURITY DEFINER`, 빈 `search_path`, service-role 실행 및 anon 실행 차단을 확인했다. 기존 `2026-10-20-excerpt-v2` job은 여전히 413건 모두 `ready`다. `supabase db push`는 계속 사용하지 않는다.
 - 2026-10-20 집계: articles 2,340건, excerpt 200자 이상 406건, 200자 미만 1,934건.
 - 기존 프로덕션 배포 `10c75e8`에서는 excerpt 기반 job 413건이 `ready`였고, 이전 검증에서 사용량은 입력 142,606토큰·출력 45,800토큰이었다. 이 요약 행은 새 코드에서도 변경하지 않는다.
-- 새 full-article worker, 신규 글만 enqueue, 4개 일일 Cron 및 개인정보 안내 변경은 현재 작업 트리 코드다. Production 배포·본문 기반 OpenAI 호출은 아직 하지 않았다.
+- 새 full-article worker, 신규 글 대기열 처리, 수집 직후 worker 실행, 4개 일일 복구 일정 및 개인정보 안내 변경은 Production 배포 상태와 별도로 코드에서 추적한다. 배포 후 GitHub Actions 처리 결과와 Cloudflare Production 상태를 각각 확인한다.
