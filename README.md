@@ -1,8 +1,8 @@
 # 테크곳간
 
-**여러 회사 기술 블로그를 한국어로 검색하고, 주제와 블로그별로 다시 찾아 읽는 공개 아카이브입니다.**
+**국내외 기업의 기술 블로그와 테크 블로그 최신 글을 회사·주제별로 찾아 원문까지 읽는 공개 아카이브입니다.**
 
-[테크곳간 바로 사용하기](https://www.techgotgan.co.kr/?utm_source=github&utm_medium=readme&utm_campaign=developer_discovery_2026q4) · [기술별 테크 블로그 최신 글](https://www.techgotgan.co.kr/technologies?utm_source=github&utm_medium=readme&utm_campaign=technology_terms_2026q4) · [회사별 기술 블로그](https://www.techgotgan.co.kr/blogs?utm_source=github&utm_medium=readme&utm_campaign=technology_directory_2026q4) · [주간 큐레이션](https://www.techgotgan.co.kr/digest) · [RSS 피드](https://www.techgotgan.co.kr/feed.xml)
+[테크곳간 바로 사용하기](https://www.techgotgan.co.kr/?utm_source=github&utm_medium=readme&utm_campaign=developer_discovery_2026q4) · [기술별 테크 블로그 최신 글](https://www.techgotgan.co.kr/technologies?utm_source=github&utm_medium=readme&utm_campaign=technology_terms_2026q4) · [회사별 기술 블로그·테크 블로그 모음](https://www.techgotgan.co.kr/blogs?utm_source=github&utm_medium=readme&utm_campaign=technology_directory_2026q4) · [주간 큐레이션](https://www.techgotgan.co.kr/digest) · [RSS 피드](https://www.techgotgan.co.kr/feed.xml)
 
 회사마다 흩어진 기술 블로그를 하나씩 확인하는 대신, 한곳에서 새 글을 검색하고 관심 있는 주제와 발행처를 살펴볼 수 있습니다. 검색과 글 열람은 가입 없이 바로 이용할 수 있습니다.
 
@@ -24,15 +24,13 @@ AI 코딩 도구에서 검색을 연결하려면 [한국어 MCP 설정 안내](t
 
 React, Next.js, TypeScript, Kubernetes, LLM 등 기술 용어별로 회사 기술 블로그 글을 살펴보거나, 회사별 목록에서 발행처의 최신 글을 찾아볼 수 있습니다.
 
-[기술 용어별 최신 글](https://www.techgotgan.co.kr/technologies?utm_source=github&utm_medium=readme&utm_campaign=technology_terms_2026q4) · [기업 기술 블로그별 최신 글](https://www.techgotgan.co.kr/blogs?utm_source=github&utm_medium=readme&utm_campaign=technology_directory_2026q4)
+[기술 용어별 최신 글](https://www.techgotgan.co.kr/technologies?utm_source=github&utm_medium=readme&utm_campaign=technology_terms_2026q4) · [회사별 기술 블로그 최신 글](https://www.techgotgan.co.kr/blogs?utm_source=github&utm_medium=readme&utm_campaign=technology_directory_2026q4)
 
-## 지난주 기술 블로그 글 45편 모아보기
+## 주간 기술 블로그 큐레이션
 
-2026년 10월 26일부터 11월 1일까지 모은 글 45편을 주제와 발행처별로 훑어볼 수 있습니다. 각 항목에서 원문으로 이어집니다.
+최근 주에 모은 기술 블로그 글을 주제와 발행처별로 훑어보고, 각 항목에서 원문으로 이어서 읽을 수 있습니다.
 
-[![2026년 44주차 기술 블로그 큐레이션 카드](https://www.techgotgan.co.kr/digest/2026-W44/opengraph-image)](https://www.techgotgan.co.kr/digest/2026-W44?utm_source=github&utm_medium=readme&utm_campaign=weekly_digest_2026w44)
-
-[2026년 44주차 큐레이션 열기](https://www.techgotgan.co.kr/digest/2026-W44?utm_source=github&utm_medium=readme&utm_campaign=weekly_digest_2026w44)
+[최신 주간 큐레이션 보기](https://www.techgotgan.co.kr/digest?utm_source=github&utm_medium=readme&utm_campaign=weekly_digest_2026q4)
 
 ## 더 보고 싶은 블로그가 있나요?
 
