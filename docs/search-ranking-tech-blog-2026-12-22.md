@@ -30,5 +30,12 @@ Google Search Console의 평균 게재순위는 노출별 사이트 상단 결�
 - PR #305를 10:38:45 UTC에 현재 Cloudflare Worker 소스 브랜치에 병합했다. 일반 배포는 KV bulk write 한도 오류 `10048`로 Worker 업로드 전에 중단됐고, 저장소 배포 문서의 direct fallback으로 재배포했다.
 - Cloudflare Worker 버전 `530b634d-6fde-4f10-b60d-90b8787c58bb`가 10:41:30 UTC에 100% 트래픽으로 배포됐다. `/blogs`의 title·H1·description, 공통 헤더 링크 문구, 전체 글 검색 링크가 Production에 반영됐다. Production canonical은 `/blogs` 자체 URL이고 robots는 `index, follow`다.
 - Production의 `/blogs`, `/topics`, `/technologies`, `/sitemap.xml`은 HTTP 200을 반환했다. 홈페이지와 두 디렉터리의 sitemap `lastmod`는 `2026-12-22T10:39:24.655416+00:00`였다.
-- Search Console URL 검사는 `/blogs`가 등록된 상태, 크롤링 허용, fetch 성공, 색인 허용이라고 표시했다. 사용자 선언 canonical과 Google 선택 canonical은 모두 검사한 `/blogs` URL이었다. 마지막 크롤링은 배포 전인 2026-12-21 13:47:24 KST (04:47:24 UTC)였다. 따라서 한 번 색인 생성을 요청했고 “URL이 우선순위 크롤링 대기열에 추가되었습니다”라는 접수를 확인했다. Google의 재크롤링·새 title 반영·검색어별 순위 변화는 아직 확인되지 않았다.
+- 최초 Search Console URL 검사는 `/blogs`가 등록된 상태, 크롤링 허용, fetch 성공, 색인 허용이라고 표시했다. 사용자 선언 canonical은 자체 `/blogs`였다. 마지막 크롤링은 배포 전인 2026-12-21 13:47:24 KST (04:47:24 UTC)였고, 한 번 재수집을 요청해 우선 크롤링 대기열 접수를 확인했다.
 - 목표 순위는 아직 달성되지 않았다. 첫 기준선 이후 Search Console에 반영된 정확 검색어별 28일 노출·클릭·CTR·순위와 페이지 행을 계속 기록한다.
+
+## 2026-12-23 후속 점검
+
+- Search Console Performance는 최종 업데이트 4시간 전, 완결된 기간 2026-11-23~12-20이었다. 정확 검색어 `테크 블로그`는 0클릭·2노출·CTR 0%·평균 38위, `기술 블로그`는 0클릭·5노출·CTR 0%·평균 35.4위로 기준선과 같았다. 이 보고서 기간은 배포 전이다.
+- URL 검사는 `/blogs`가 Google에 등록되어 있고, 2026-12-22 23:23:16 KST에 Googlebot 스마트폰이 다시 크롤링했으며 fetch와 색인 허용을 확인했다. Google의 크롤링된 HTML 검색에서 새 title, description, self-canonical, H1 문구를 찾았다. 이는 내용 재수집 증거이며 검색어 순위 변화 증거는 아니다. 추가 재수집 요청은 보내지 않았다.
+- Search Console Links 보고서 확인 시 외부 링크 226개 중 상위 링크 대상은 `/terms` 218개와 `/8` 6개였고 `/blogs`는 외부 링크 대상 목록에 없었다. 내부 링크 보고서는 `/blogs` 110개를 표시했다. README에는 이미 `/blogs` 링크가 있었지만, PR #308에서 앵커를 `회사별 기술 블로그·테크 블로그 모음`으로 구체화하고 과거 W44 소개를 최신 `/digest` 아카이브 링크로 바꿨다. GSC 링크 보고서가 이 변경을 반영했는지는 아직 확인되지 않았다.
+- 매주 월요일 오전 9:48 KST에 exact-query 28일 지표와 `/blogs` 색인 상태를 확인하는 조건 모니터를 설정했다. 두 검색어가 각각 10위 미만인 기간이 연속 두 번 나타나면 알림한다. 목표는 계속 미달 상태다.
