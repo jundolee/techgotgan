@@ -199,4 +199,4 @@ RDAP와 공개 HTTP 응답은 조회 시점의 상태일 뿐 구매 가능 여�
 
 ## 2026-12-22 정확 쿼리 순위 목표
 
-Google Search Console `sc-domain:techgotgan.co.kr`에서 정확 검색어 `테크 블로그`는 최근 28일 2노출·0클릭·평균 순위 38.0, `기술 블로그`는 5노출·0클릭·평균 순위 35.4였다. `/blogs`가 두 검색어에서 가장 많이 노출된 페이지다. `/blogs` 메타데이터·도입부와 공통 헤더 링크 문구를 바꾼 PR #305를 현재 Worker 소스에 병합하고 Worker 버전 `530b634d`를 Production에 배포했다. 색인 생성 요청은 접수됐지만 새 색인과 순위 변화는 미확인이다. 다음 점검과 성공 조건은 [2026-12-22 검색 순위 목표](search-ranking-tech-blog-2026-12-22.md)에 기록한다.
+Google Search Console `sc-domain:techgotgan.co.kr`의 최신 완결 28일 데이터(11/23~12/20)는 정확 검색어 `테크 블로그` 2노출·0클릭·평균 순위 38.0, `기술 블로그` 5노출·0클릭·평균 순위 35.4였다. `/blogs` 메타데이터와 공통 헤더를 바꾼 PR #305를 Worker 소스에 병합하고 버전 `530b634d`를 Production에 배포했다. Googlebot 스마트폰은 배포 뒤 12/22 23:23 KST에 `/blogs`를 다시 크롤링했고 crawled HTML에서 새 title·description·H1을 확인했다. Performance 데이터는 아직 12/20에 끝나 순위 효과는 미확인이다. PR #308에서 README의 `/blogs` 링크 문구와 오래된 주간 큐레이션 링크를 갱신했다. 다음 점검과 성공 조건은 [2026-12-22 검색 순위 목표](search-ranking-tech-blog-2026-12-22.md)에 기록한다.
