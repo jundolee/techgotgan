@@ -55,6 +55,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+        id: dependencies
         if: ${{ inputs.task != 'probe-rss-proxy' }}
       - name: Select maintenance task
         id: select-task
@@ -117,6 +118,24 @@ jobs:
           else
             npm run cron:ingest -- retry
           fi
+      - name: Process summaries from this ingestion run
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && startsWith(steps.select-task.outputs.task, 'ingest-') && vars.OPENAI_SUMMARY_ENABLED == 'true' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RSS_PROXY_URL: ${{ vars.RSS_PROXY_URL }}
+          RSS_PROXY_TOKEN: ${{ secrets.RSS_PROXY_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_SUMMARY_ENABLED: "true"
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "AI summaries are enabled but OPENAI_API_KEY is missing." >&2
+            exit 1
+          fi
+          npm run cron:summaries
+      - name: Skip ingestion summary worker when disabled
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' && startsWith(steps.select-task.outputs.task, 'ingest-') && vars.OPENAI_SUMMARY_ENABLED != 'true' }}
+        run: echo "AI summaries are disabled; skipping the post-ingestion worker."
       - name: Probe authenticated RSS proxy
         if: ${{ steps.select-task.outputs.task == 'probe-rss-proxy' }}
         env:
