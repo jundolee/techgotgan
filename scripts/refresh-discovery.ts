@@ -21,6 +21,13 @@ export async function refreshDiscovery(generation: string) {
         console.log("Discovery refresh acknowledged", generation);
         return;
       }
+      if (result.status === 404) {
+        // The current public app has no on-demand refresh route. Its discovery
+        // snapshot fetch revalidates every five minutes, so a missing optional
+        // cache invalidation endpoint must not fail the ingestion workflow.
+        console.warn("Discovery refresh route unavailable; the stored snapshot will refresh within five minutes");
+        return;
+      }
       console.warn("Refresh status", result.status);
     } catch { console.warn("Discovery refresh unavailable"); }
   }
