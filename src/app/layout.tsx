@@ -4,6 +4,7 @@ import Script from "next/script";
 import { AmplitudeAnalytics } from "@/components/amplitude-analytics";
 import { ArticleNavigationBridge } from "@/components/article-navigation-bridge";
 import { DeferredGoogleTagManager } from "@/components/deferred-google-tag-manager";
+import { WebVitals } from "@/components/web-vitals";
 import { PageFooter } from "@/components/page-footer";
 import { DEFAULT_OG_IMAGE, SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "./seo";
 import "@seed-design/css/base.css";
@@ -254,6 +255,7 @@ export default function RootLayout({
           </noscript>
         )}
         {GTM_ENABLED && <DeferredGoogleTagManager gtmId={GTM_CONTAINER_ID} />}
+        {GTM_ENABLED && <WebVitals />}
         <div className="app-shell">
           {children}
           <PageFooter />

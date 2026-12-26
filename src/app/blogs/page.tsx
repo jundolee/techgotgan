@@ -6,6 +6,9 @@ import { PageHeader } from "@/components/page-header";
 import { AudienceLandingActionLink } from "@/components/audience-landing-action-link";
 import { ShareButton } from "@/components/share-button";
 import { SITE_URL, getPublicBlogIndex } from "@/lib/data/public-hubs";
+import { listSourceOptions } from "@/lib/data/source-options";
+import { formatSourceStats } from "@/lib/source-selection";
+import styles from "./directory.module.css";
 import { SITE_NAME } from "@/app/seo";
 
 // 공개 허브는 Supabase 읽기 모듈을 함께 번들링하므로 기본 Node.js 런타임을 사용한다.
@@ -14,8 +17,8 @@ export const runtime = "nodejs";
 export const fetchCache = "default-cache";
 
 const CANONICAL_URL = `${SITE_URL}/blogs`;
-const TITLE = "기업 기술 블로그 모음 | 회사별 사례 찾기";
-const DESCRIPTION = "기업별 기술 블로그의 최신 글을 한곳에서 찾아보세요. 문제 해결·서비스 개선 사례를 제목과 요약으로 살펴보고, 관심 있는 글은 원문으로 이어 읽을 수 있습니다.";
+const TITLE = "기업 기술 블로그 모음 | 테크 블로그 최신 글";
+const DESCRIPTION = "국내외 기업의 기술 블로그와 테크 블로그에서 새로 공개한 개발 글을 회사별로 모아봅니다. 제목·요약·태그를 검색하고 기술·주제별로 살펴본 뒤 관심 있는 글의 원문을 읽어보세요.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -28,7 +31,9 @@ export const metadata: Metadata = {
 export default async function BlogsPage() {
   // 빌드 환경에 데이터베이스 자격 증명이 없어도, 배포 요청 시점의 캐시된 공개 데이터를 렌더링한다.
   await connection();
-  const blogs = await getPublicBlogIndex();
+  const [blogs, sources] = await Promise.all([getPublicBlogIndex(), listSourceOptions()]);
+  const statsById = new Map(sources.map(({ id, stats }) => [id, stats]));
+  const archives = sources.filter((source) => source.active === false && source.stats?.total !== 0);
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
@@ -69,10 +74,14 @@ export default async function BlogsPage() {
 
       <section aria-labelledby="directory-guide" style={{ display: "grid", gap: 8 }}>
         <Text as="h2" id="directory-guide" textStyle="t5Bold" color="fg.neutral">
-          회사별 기술 블로그에서 최신 글과 실제 사례 찾기
+          회사별 기술 블로그·테크 블로그 최신 글과 사례 찾기
         </Text>
         <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)">
-          회사 이름을 선택하면 해당 기술 블로그에서 최근 수집한 글을 볼 수 있습니다. 글 제목을 열어 요약과 태그를 살펴본 뒤 원문으로 이동하세요. 검색어가 정해져 있다면 전체 글에서 검색하고, 기술 용어별로 찾으려면{" "}
+          회사 이름을 선택하면 해당 기술 블로그(테크 블로그)에서 최근 수집한 글과 발행처를 확인할 수 있습니다. 글 제목을 열어 요약과 태그를 살펴본 뒤 원문으로 이동하세요. 검색어가 정해져 있다면{" "}
+          <Link href="/" style={{ color: "var(--seed-color-fg-brand)", textDecoration: "underline", textUnderlineOffset: 3 }}>
+            전체 글 제목·요약·태그 검색
+          </Link>
+          을, 기술 용어별로 찾으려면{" "}
           <Link href="/technologies" style={{ color: "var(--seed-color-fg-brand)", textDecoration: "underline", textUnderlineOffset: 3 }}>
             React·Kubernetes 등 기술별 테크 블로그 최신 글
           </Link>
@@ -110,6 +119,7 @@ export default async function BlogsPage() {
         <AudienceLandingActionLink href="/for-product-teams" action="blog_directory_entry">기획자·개발자별 활용 방법 →</AudienceLandingActionLink>
       </p>
 
+      {archives.length > 0 && <Link className={styles.jump} href="#archive">수집을 중단한 블로그 보기 ({archives.length}) ↓</Link>}
       <section aria-labelledby="blog-list">
         <Text as="h2" id="blog-list" textStyle="t6Bold" color="fg.neutral" style={{ marginBottom: 16 }}>
           활성 블로그 ({blogs.length})
@@ -120,50 +130,50 @@ export default async function BlogsPage() {
           </Text>
         ) : (
           <ul style={{ display: "flex", flexDirection: "column", gap: 12, listStyle: "none" }}>
-            {blogs.map((blog) => (
-              <li key={blog.slug}>
-                {blog.hasArticles ? (
-                  <Link
-                    href={`/blogs/${encodeURIComponent(blog.slug)}`}
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 5,
-                      padding: 16,
-                      border: "1px solid var(--seed-color-stroke-neutral-subtle)",
-                      borderRadius: 12,
-                    }}
-                  >
-                    <Text as="h3" textStyle="t5Bold" color="fg.neutral">{blog.displayName}</Text>
-                    <Text as="p" textStyle="t2Regular" color="var(--seed-color-fg-neutral-muted)">{blog.host}</Text>
-                    <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)">
-                      최근 글: {blog.latestArticleTitle}
-                    </Text>
-                  </Link>
-                ) : (
-                  <div
-                    style={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 5,
-                      padding: 16,
-                      border: "1px solid var(--seed-color-stroke-neutral-subtle)",
-                      borderRadius: 12,
-                      opacity: 0.7,
-                    }}
-                  >
-                    <Text as="h3" textStyle="t5Bold" color="fg.neutral">{blog.displayName}</Text>
-                    <Text as="p" textStyle="t2Regular" color="var(--seed-color-fg-neutral-muted)">{blog.host}</Text>
-                    <Text as="p" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)">
-                      아직 수집된 글이 없습니다.
-                    </Text>
-                  </div>
-                )}
-              </li>
-            ))}
+            {blogs.map((blog) => {
+              const stats = statsById.get(blog.id);
+              const hasArticles = blog.hasArticles || (stats?.total ?? 0) > 0;
+              const details = (
+                <>
+                  <h3>{blog.displayName}</h3>
+                  <small>{blog.host}</small>
+                  {stats && <span>{formatSourceStats(stats)}</span>}
+                  {blog.latestArticleTitle && <span>최근 글: {blog.latestArticleTitle}</span>}
+                  {!hasArticles && <span>아직 수집된 글이 없습니다.</span>}
+                </>
+              );
+              return (
+                <li key={blog.id}>
+                  {hasArticles ? (
+                    <Link className={styles.card} prefetch={false} href={`/blogs/${encodeURIComponent(blog.slug)}`}>{details}</Link>
+                  ) : (
+                    <div className={styles.card}>{details}</div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>
+      {archives.length > 0 && (
+        <section id="archive" aria-labelledby="archive-heading">
+          <Text as="h2" id="archive-heading" textStyle="t6Bold" color="fg.neutral">
+            보관 블로그 ({archives.length})
+          </Text>
+          <p className={styles.note}>새 글 수집을 멈춘 블로그예요. 이전에 수집한 글을 볼 수 있지만 원문 링크는 열리지 않을 수 있어요.</p>
+          <ul className={styles.archive}>
+            {archives.map(({ id, label, stats }) => (
+              <li key={id}>
+                <Link className={styles.card} prefetch={false} href={`/?source=${encodeURIComponent(id)}&filter=all`}>
+                  <h3>{label}</h3>
+                  {stats && <span>{formatSourceStats(stats)}</span>}
+                  <span>보관한 글 보기 →</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </main>
   );
 }

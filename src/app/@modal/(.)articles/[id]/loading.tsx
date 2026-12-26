@@ -68,43 +68,21 @@ export default function ArticleModalLoading() {
         <header className="article-preview-header">
           <button
             type="button"
+            className="article-preview-header-back"
             onClick={() => router.back()}
-            style={{
-              border: 0,
-              background: "none",
-              color: "var(--seed-color-fg-neutral-muted)",
-              fontSize: 14,
-              fontWeight: 600,
-              display: "flex",
-              alignItems: "center",
-              gap: 4,
-              padding: "8px 10px",
-              minHeight: 40,
-              cursor: "pointer",
-            }}
           >
             ← 목록으로
           </button>
-          <button
-            type="button"
-            aria-label="닫기"
-            onClick={() => router.back()}
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: "50%",
-              border: 0,
-              background: "var(--seed-color-bg-neutral-weak)",
-              color: "inherit",
-              fontSize: 20,
-              display: "grid",
-              placeItems: "center",
-              lineHeight: 1,
-              cursor: "pointer",
-            }}
-          >
-            ×
-          </button>
+          <div className="article-preview-header-actions">
+            <button
+              type="button"
+              aria-label="닫기"
+              className="article-preview-close-btn"
+              onClick={() => router.back()}
+            >
+              ×
+            </button>
+          </div>
         </header>
 
         {/* 컨텐츠 스켈레톤 (단일 독립 스크롤 영역) */}
@@ -210,12 +188,29 @@ export default function ArticleModalLoading() {
           </div>
         </div>
 
-        {/* 모바일 고정 CTA 영역도 URL이 도착하면 실제 링크로 표시한다. */}
+        {/* 모바일 하단 고정 엄지 존 액션 바: 로딩 중에도 목록 복귀·원문 이동 레이아웃 유지 */}
         <div className="article-preview-bottom-bar">
-          {sourceUrl && (
-            <SourceArticleLink href={sourceUrl} surface="article_preview_loading" className="article-preview-cta-btn" onClick={() => router.back()}>
-              <span>원문 읽기</span><span aria-hidden="true">↗</span>
+          <button
+            type="button"
+            onClick={() => router.back()}
+            className="article-preview-back-btn"
+            aria-label="목록으로 돌아가기"
+          >
+            <span aria-hidden="true">←</span>
+            <span>목록</span>
+          </button>
+          {sourceUrl ? (
+            <SourceArticleLink
+              href={sourceUrl}
+              surface="article_preview_loading"
+              className="article-preview-cta-btn article-preview-bottom-cta"
+              onClick={() => router.back()}
+            >
+              <span className="article-preview-bottom-cta-label">원문 읽기</span>
+              <span aria-hidden="true">↗</span>
             </SourceArticleLink>
+          ) : (
+            <div className="article-preview-bottom-cta-skeleton" aria-hidden="true" />
           )}
         </div>
       </section>

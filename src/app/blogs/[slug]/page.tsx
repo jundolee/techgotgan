@@ -7,6 +7,8 @@ import { ArticleLink } from "@/components/article-link";
 import { PageHeader } from "@/components/page-header";
 import { ShareButton } from "@/components/share-button";
 import { PUBLIC_CATEGORY_META, SITE_URL, getPublicBlogHub, type PublicHubArticle } from "@/lib/data/public-hubs";
+import { getDiscoverySnapshot } from "@/lib/data/discovery-snapshot";
+import { formatSourceStats } from "@/lib/source-selection";
 import { SITE_NAME } from "@/app/seo";
 import styles from "./page.module.css";
 
@@ -101,8 +103,9 @@ export async function generateMetadata({ params }: BlogPageProps): Promise<Metad
 export default async function BlogPage({ params }: BlogPageProps) {
   await connection();
   const { slug } = await params;
-  const hub = await getPublicBlogHub(slug);
+  const [hub, snapshot] = await Promise.all([getPublicBlogHub(slug), getDiscoverySnapshot()]);
   if (!hub) notFound();
+  const stats = snapshot?.sources[hub.source.id];
 
   const canonical = blogUrl(hub.slug);
   const description = blogDescription(hub.host, hub.displayName);
@@ -155,6 +158,10 @@ export default async function BlogPage({ params }: BlogPageProps) {
             : `${hub.host}에서 발행한 기술 글을 ${SITE_NAME}이 수집해 최신순으로 보여드립니다.`}
         </Text>
         <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          {stats && <Text as="span" textStyle="t3Regular" color="var(--seed-color-fg-neutral-muted)">{formatSourceStats(stats)}</Text>}
+          <Link prefetch={false} href={`/?source=${encodeURIComponent(hub.source.id)}&filter=all`} style={{ textDecoration: "underline" }}>
+            이 블로그 글 전체 보기 →
+          </Link>
           <a href={hub.source.site_url} target="_blank" rel="noopener noreferrer">
             <Text as="span" textStyle="t3Medium" color="var(--seed-color-fg-brand)">원문 블로그 방문하기 →</Text>
           </a>

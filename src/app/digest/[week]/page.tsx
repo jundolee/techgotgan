@@ -10,9 +10,8 @@ import { DigestHeader } from "@/components/weekly-digest/digest-header";
 import { DigestJsonLd } from "@/components/weekly-digest/digest-json-ld";
 import { getWeeklyDigest, isValidDigestWeek, type DigestArticle } from "@/lib/data/weekly-digests";
 import {
-  getPublicTechnologyHub,
+  getPublicTechnologyIndex,
   matchesTechnologyTermText,
-  MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES,
   PUBLIC_TECHNOLOGY_TERMS,
   type PublicTechnologyIndexItem,
 } from "@/lib/data/public-hubs";
@@ -35,20 +34,9 @@ async function getRelatedTechnologies(articles: DigestArticle[]): Promise<Public
     .filter((technology) => technology.articleCount >= 2)
     .sort((a, b) => b.articleCount - a.articleCount || a.term.label.localeCompare(b.term.label, "ko"));
 
-  const related: PublicTechnologyIndexItem[] = [];
-  // Validate only repeated terms from this digest; sparse or noindex hubs stay unlinked.
-  for (let offset = 0; offset < candidates.length && related.length < 5; offset += 8) {
-    const batch = candidates.slice(offset, offset + 8);
-    const hubs = await Promise.all(batch.map(({ term }) => getPublicTechnologyHub(term.slug)));
-    batch.forEach(({ term }, index) => {
-      const hub = hubs[index];
-      if (hub && hub.articles.length >= MIN_PUBLIC_TECHNOLOGY_INDEX_ARTICLES) {
-        related.push({ term, articleCount: hub.articles.length, lastModified: hub.lastModified });
-      }
-    });
-  }
-
-  return related.slice(0, 5);
+  if (candidates.length === 0) return [];
+  const index = new Map((await getPublicTechnologyIndex()).map((item) => [item.term.slug, item]));
+  return candidates.flatMap(({ term }) => index.get(term.slug) ?? []).slice(0, 5);
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

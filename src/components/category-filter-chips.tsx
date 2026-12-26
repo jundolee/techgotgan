@@ -64,31 +64,9 @@ export function CategoryFilterChips({
               <button
                 key={cat.id}
                 type="button"
+                className={`category-filter-chip${isSelected ? " is-selected" : ""}`}
+                aria-pressed={isSelected}
                 onClick={() => onSelectCategory(cat.id)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 5,
-                  minHeight: 44,
-                  padding: "0 12px",
-                  borderRadius: "16px",
-                  border: isSelected
-                    ? "1px solid var(--seed-color-palette-gray-900, #111)"
-                    : "1px solid var(--seed-color-stroke-neutral-subtle, #e5e5e5)",
-                  backgroundColor: isSelected
-                    ? "var(--seed-color-palette-gray-900, #222)"
-                    : "var(--seed-color-bg-layer-default, #fff)",
-                  color: isSelected
-                    ? "var(--seed-color-palette-static-white, #fff)"
-                    : "var(--seed-color-fg-neutral, #444)",
-                  fontSize: "13px",
-                  fontWeight: isSelected ? 600 : 400,
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                  transition: "all 0.15s ease",
-                }}
               >
                 <span>{cat.label}</span>
               </button>

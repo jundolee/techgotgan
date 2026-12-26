@@ -10,9 +10,14 @@ export function sourceShard(id: string): number {
   return (hash >>> 0) % CRON_SHARD_COUNT;
 }
 
-export function kstDayStart(now: Date): string {
-  const day = new Date(now.getTime() + 9 * 60 * 60 * 1000)
-    .toISOString()
-    .slice(0, 10);
-  return new Date(`${day}T00:00:00+09:00`).toISOString();
+// A delayed retry after midnight belongs to the previous morning, until 07:15 KST.
+export function ingestionCycleStart(now: Date): string {
+  const start = new Date(now);
+  start.setUTCHours(22, 15, 0, 0);
+  if (start > now) start.setUTCDate(start.getUTCDate() - 1);
+  return start.toISOString();
+}
+
+export function needsIngestion(lastSuccess: string | null, cycle: string): boolean {
+  return !lastSuccess || !(Date.parse(lastSuccess) >= Date.parse(cycle));
 }

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import thumbnailPaths from "./src/lib/thumbnail-paths.json";
 
 const nextConfig: NextConfig = {
   experimental: {
@@ -7,21 +8,15 @@ const nextConfig: NextConfig = {
   images: {
     // Article thumbnail paths are stable; cache optimized variants for a month to reduce repeat-view transfers.
     minimumCacheTTL: 2_678_400,
-    remotePatterns: [
-      {
-        protocol: "https",
-        hostname: "*.supabase.co",
-        port: "",
-        pathname: "/storage/v1/object/public/thumbnails/**",
-      },
-      {
-        protocol: "https",
-        hostname: "cdn-images-1.medium.com",
-        port: "",
-        pathname: "/max/**",
-        search: "",
-      },
-    ],
+    formats: ["image/avif", "image/webp"],
+    maximumRedirects: 0,
+    remotePatterns: Object.entries(thumbnailPaths).map(([hostname, prefix]) => ({
+      protocol: "https" as const,
+      hostname,
+      port: "",
+      pathname: prefix + (hostname === "cdn-images-1.medium.com" ? "*/**" : "**"),
+      search: "",
+    })),
   },
 };
 
