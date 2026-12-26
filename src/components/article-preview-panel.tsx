@@ -43,6 +43,7 @@ const ENGINEERING_BOX_METAS = [
 ];
 
 const CLOSE_ANIMATION_DURATION_MS = 160;
+const SUMMARY_STATUS_POLL_INTERVAL_MS = 10_000;
 const MOBILE_SHEET_BREAKPOINT_PX = 768;
 
 function isMobileSheetViewport(): boolean {
@@ -141,6 +142,40 @@ export function ArticlePreviewPanel({
       console.error("Failed to load article preview:", error);
     }
   }, [canViewSummary]);
+
+  useEffect(() => {
+    if (!canViewSummary || !["pending", "processing"].includes(currentArticle.summaryStatus ?? "")) return;
+
+    const articleId = currentArticle.id;
+    let cancelled = false;
+    let timeout: ReturnType<typeof setTimeout>;
+
+    const pollSummary = async () => {
+      try {
+        const summary = await getArticleSummaryAction(articleId);
+        if (cancelled) return;
+        if (summary) {
+          setOverrideArticle((current) => {
+            const article = current?.id === articleId
+              ? current
+              : initialArticle.id === articleId ? initialArticle : null;
+            return article ? { ...article, ...summary } : current;
+          });
+          if (["ready", "failed", "unavailable"].includes(summary.summaryStatus ?? "")) return;
+        }
+      } catch (error) {
+        console.error("Failed to refresh article summary status:", error);
+      }
+
+      if (!cancelled) timeout = setTimeout(pollSummary, SUMMARY_STATUS_POLL_INTERVAL_MS);
+    };
+
+    timeout = setTimeout(pollSummary, SUMMARY_STATUS_POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+    };
+  }, [canViewSummary, currentArticle.id, currentArticle.summaryStatus, initialArticle]);
 
   useEffect(() => {
     if (persistedReadForRef.current === currentArticle.id) return;
