@@ -35,7 +35,7 @@ export default async function WeeklyDigestImage({ params }: ImageProps) {
         }}
       >
         <div style={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}>
-          <div style={{ color: "#315BDE", display: "flex", fontSize: 32, fontWeight: 700 }}>테크곳간</div>
+          <div style={{ color: "#B54708", display: "flex", fontSize: 32, fontWeight: 700 }}>테크곳간</div>
           <div
             style={{
               background: "#ffffffcc",
@@ -53,7 +53,7 @@ export default async function WeeklyDigestImage({ params }: ImageProps) {
 
         <div style={{ alignItems: "center", display: "flex", justifyContent: "space-between" }}>
           <div style={{ display: "flex", flexDirection: "column", maxWidth: 680 }}>
-            <div style={{ color: "#315BDE", display: "flex", fontSize: 25, fontWeight: 600, marginBottom: 18 }}>
+            <div style={{ color: "#B54708", display: "flex", fontSize: 25, fontWeight: 600, marginBottom: 18 }}>
               {digest.label} · {digest.dateRangeLabel}
             </div>
             <div style={{ display: "flex", fontSize: 58, fontWeight: 700, letterSpacing: -2, lineHeight: 1.18 }}>
@@ -89,7 +89,7 @@ export default async function WeeklyDigestImage({ params }: ImageProps) {
                 style={{
                   background: "#eef2ff",
                   borderRadius: 16,
-                  color: "#315BDE",
+                  color: "#B54708",
                   display: "flex",
                   fontSize: 21,
                   fontWeight: 600,
@@ -105,7 +105,7 @@ export default async function WeeklyDigestImage({ params }: ImageProps) {
 
         <div style={{ alignItems: "center", color: "#6c7382", display: "flex", fontSize: 18, justifyContent: "space-between" }}>
           <div>읽으려고 열어둔 탭은 잠깐 쉬게 두세요.</div>
-          <div style={{ color: "#315BDE", fontWeight: 600 }}>www.techgotgan.co.kr</div>
+          <div style={{ color: "#B54708", fontWeight: 600 }}>www.techgotgan.co.kr</div>
         </div>
       </div>
     ),

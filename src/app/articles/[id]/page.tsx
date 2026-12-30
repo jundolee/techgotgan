@@ -159,19 +159,19 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           variant="neutralWeak"
         />
       </div>
-      {article.summary && <section aria-labelledby="ai-summary-heading" style={{ marginTop: 28, border: `1px solid #fbd8bc`, borderRadius: 20, padding: "24px 28px", background: "linear-gradient(180deg, #fffaf5 0%, #ffffff 100%)" }}>
+      {article.summary && <section aria-labelledby="ai-summary-heading" style={{ marginTop: 28, border: "1px solid var(--nb-accent-border)", borderRadius: 20, padding: "24px 28px", background: "linear-gradient(180deg, var(--nb-accent-soft) 0%, #ffffff 100%)" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
             <span aria-hidden="true" style={{ fontSize: 16 }}>✨</span>
             <Text as="h2" id="ai-summary-heading" textStyle="t5Bold" color="fg.neutral">AI 엔지니어링 브리핑</Text>
           </div>
         </div>
-          <div style={{ borderLeft: "3px solid var(--seed-color-bg-brand-solid, #eb641c)", paddingLeft: 14, marginBottom: 18 }}>
+          <div style={{ borderLeft: "3px solid var(--seed-color-bg-brand-solid, var(--nb-accent))", paddingLeft: 14, marginBottom: 18 }}>
             <ArticleSummaryCopy text={article.summary.lead} className="article-summary-lead" />
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             {article.summary.keyPoints.map((point, index) => {
-              const meta = ENGINEERING_BOX_METAS[index] ?? { icon: "📌", label: `핵심 ${index + 1}`, bg: "#ffffff", border: "#fed7aa", tagColor: "var(--seed-color-fg-brand)" };
+              const meta = ENGINEERING_BOX_METAS[index] ?? { icon: "📌", label: `핵심 ${index + 1}`, bg: "#ffffff", border: "var(--nb-accent-border)", tagColor: "var(--seed-color-fg-brand)" };
               return (
                 <div key={`${index}-${point}`} style={{ background: meta.bg, border: `1px solid ${meta.border}`, borderRadius: 14, padding: "12px 16px", display: "flex", flexDirection: "column", gap: 6 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -184,7 +184,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
             })}
           </div>
       </section>}
-      <SourceArticleLink href={article.url} surface="article_detail" style={{ display: "flex", justifyContent: "center", marginTop: 18, padding: 16, borderRadius: 14, background: "var(--seed-color-bg-brand-solid, #eb641c)", color: "white", textDecoration: "none", fontWeight: 700 }}>원문 읽기 ↗</SourceArticleLink>
+      <SourceArticleLink href={article.url} surface="article_detail" style={{ display: "flex", justifyContent: "center", marginTop: 18, padding: 16, borderRadius: 14, background: "var(--seed-color-bg-brand-solid, var(--nb-accent))", color: "white", textDecoration: "none", fontWeight: 700 }}>원문 읽기 ↗</SourceArticleLink>
       {relatedTechnologies.length > 0 && (
         <section aria-labelledby="related-technology-hubs" style={{ display: "grid", gap: 10, marginTop: 20 }}>
           <Text as="h2" id="related-technology-hubs" textStyle="t5Bold" color="fg.neutral">

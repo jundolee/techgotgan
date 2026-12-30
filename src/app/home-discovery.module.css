@@ -60,9 +60,9 @@
 }
 
 .links a.featured {
-  border-color: #f0d7c7;
-  background: #fff8f3;
-  color: var(--seed-color-fg-brand, #c84d00);
+  border-color: var(--nb-accent-border);
+  background: var(--nb-accent-soft);
+  color: var(--seed-color-fg-brand, var(--nb-accent-text));
   font-weight: 650;
 }
 
@@ -86,7 +86,7 @@
 
 .topicLinks a:hover,
 .topicLinks .allTopics {
-  color: var(--seed-color-fg-brand, #c84d00);
+  color: var(--seed-color-fg-brand, var(--nb-accent-text));
 }
 
 .allTopics span {
@@ -95,7 +95,7 @@
 
 .links a:focus-visible,
 .topicLinks a:focus-visible {
-  outline: 2px solid var(--seed-color-stroke-focus-ring, #3984ff);
+  outline: 2px solid var(--nb-focus-ring);
   outline-offset: 2px;
 }
 

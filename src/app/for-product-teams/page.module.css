@@ -23,7 +23,7 @@
 }
 
 .kicker {
-  color: #9a3412;
+  color: var(--nb-accent-text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -69,9 +69,9 @@
 }
 
 .primaryAction {
-  border-color: #c94c00;
-  background: #c94c00;
-  color: #fff;
+  border-color: var(--nb-accent);
+  background: var(--nb-accent);
+  color: var(--nb-accent-fg);
 }
 
 .secondaryAction,
@@ -86,8 +86,8 @@
 }
 
 .primaryAction:hover {
-  border-color: #a83d00;
-  background: #a83d00;
+  border-color: var(--nb-accent-hover);
+  background: var(--nb-accent-hover);
 }
 
 .secondaryAction:hover,
@@ -101,7 +101,7 @@
 .topicLinks a:focus-visible,
 .mcpNote a:focus-visible,
 .articleLink:focus-visible {
-  outline: 3px solid #f4a477;
+  outline: 3px solid var(--nb-focus-ring);
   outline-offset: 3px;
 }
 
@@ -121,7 +121,7 @@
 .queryLinks a,
 .mcpNote a,
 .guideLink {
-  color: #9a3412;
+  color: var(--nb-accent-text);
   font-weight: 700;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -216,7 +216,7 @@
 }
 
 .mcpSetup > a {
-  color: #9a3412;
+  color: var(--nb-accent-text);
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
