@@ -133,7 +133,7 @@ export default function PrivacyPolicyPage() {
           개인정보 관련 문의, 권리 행사 요청 또는 서비스 이용 중 개인정보 침해 우려가 있는 경우 서비스 운영자에게 문의할 수 있습니다.
           <p style={{ marginTop: 8 }}>
             문의 채널:{" "}
-            <Link href="/suggest" style={{ textDecoration: "underline", color: "var(--seed-color-fg-brand, #eb641c)" }}>
+            <Link href="/suggest" style={{ textDecoration: "underline", color: "var(--seed-color-fg-brand, var(--nb-accent-text))" }}>
               블로그 추천 및 서비스 의견 남기기
             </Link>
           </p>

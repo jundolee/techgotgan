@@ -36,7 +36,7 @@ function shortLabel(value: string, max = 22): string {
 }
 
 function nodeColor(kind: ArticleGraphNode["kind"]): string {
-  if (kind === "current") return "#e38b54";
+  if (kind === "current") return "var(--nb-accent)";
   if (kind === "semantic") return "#8bb7a1";
   if (kind === "topic") return "#8da4bf";
   if (kind === "unscored") return "#c4a36e";
@@ -201,7 +201,7 @@ export function ArticleGraphView({ nodes: initialNodes, edges: initialEdges, exp
       <div className={styles.graphTopline}><span>글 연결</span><span>글 {nodes.length}편 · 연결 {edges.length}개</span></div>
       <div className={styles.canvas} ref={canvasRef}>
         <svg className={styles.svg} viewBox={`0 0 ${size.width} ${size.height}`} role="group" aria-label={`현재 글 ${nodes.length}편과 연결 ${edges.length}개`}>
-          <defs><radialGradient id="graphGlow"><stop offset="0" stopColor="#e38b54" stopOpacity=".2"/><stop offset="1" stopColor="#e38b54" stopOpacity="0"/></radialGradient></defs>
+          <defs><radialGradient id="graphGlow"><stop offset="0" stopColor="var(--nb-accent)" stopOpacity=".2"/><stop offset="1" stopColor="var(--nb-accent)" stopOpacity="0"/></radialGradient></defs>
           {nodes[0] && <circle cx={size.width / 2} cy={size.height / 2} r={92} fill="url(#graphGlow)" aria-hidden="true"/>}
           {edges.map((edge) => {
             const start = positions.get(edge.from);
