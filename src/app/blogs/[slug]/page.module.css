@@ -17,7 +17,7 @@
 }
 
 .articleLink:focus-visible {
-  outline: 2px solid var(--seed-color-fg-brand, #ef6b21);
+  outline: 2px solid var(--seed-color-fg-brand, var(--nb-accent-text));
   outline-offset: 4px;
 }
 

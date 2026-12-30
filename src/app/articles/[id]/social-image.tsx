@@ -30,11 +30,11 @@ export async function getArticleSocialImage(params: Promise<{ id: string }>) {
           height: "100%",
           padding: "64px 76px",
           color: "#171719",
-          background: "linear-gradient(135deg, #fffaf5 0%, #f7f7fc 100%)",
+          background: "linear-gradient(135deg, #FFF1E8 0%, #f7f7fc 100%)",
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ width: 12, height: 42, borderRadius: 8, background: "#eb641c" }} />
+          <div style={{ width: 12, height: 42, borderRadius: 8, background: "#FF6600" }} />
           <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div style={{ display: "flex", color: "#a14614", fontSize: 25, fontWeight: 700 }}>{SITE_NAME}</div>
             <div style={{ display: "flex", color: "#686873", fontSize: 22 }}>{article.sourceTitle ?? article.category}</div>

@@ -29,7 +29,7 @@ export default function ProductTeamsOpenGraphImage() {
                 height: 48,
                 padding: 10,
                 borderRadius: 14,
-                background: "#c94c00",
+                background: "#FF6600",
               }}
             >
               <div style={{ height: 5, borderRadius: 8, background: "#fff" }} />
@@ -42,7 +42,7 @@ export default function ProductTeamsOpenGraphImage() {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-            <div style={{ display: "flex", color: "#9a3412", fontSize: 21, fontWeight: 700 }}>
+            <div style={{ display: "flex", color: "#B54708", fontSize: 21, fontWeight: 700 }}>
               기획자 · 개발자용 사례 검색
             </div>
             <div style={{ display: "flex", flexDirection: "column", fontSize: 55, fontWeight: 700, lineHeight: 1.2 }}>
@@ -61,15 +61,15 @@ export default function ProductTeamsOpenGraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "center", gap: 16, width: 350, marginLeft: 36 }}>
           <div style={{ display: "flex", flexDirection: "column", gap: 11, padding: "22px 24px", border: "1px solid #e7e5e4", borderRadius: 18, background: "#fff" }}>
-            <div style={{ display: "flex", color: "#9a3412", fontSize: 19, fontWeight: 700 }}>기획자 · 제품 조사</div>
+            <div style={{ display: "flex", color: "#B54708", fontSize: 19, fontWeight: 700 }}>기획자 · 제품 조사</div>
             <div style={{ display: "flex", color: "#292524", fontSize: 23, fontWeight: 600 }}>추천 · 검색 · 결제 사례</div>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 11, padding: "22px 24px", border: "1px solid #e7e5e4", borderRadius: 18, background: "#fff" }}>
-            <div style={{ display: "flex", color: "#9a3412", fontSize: 19, fontWeight: 700 }}>개발자 · 구현 사례</div>
+            <div style={{ display: "flex", color: "#B54708", fontSize: 19, fontWeight: 700 }}>개발자 · 구현 사례</div>
             <div style={{ display: "flex", color: "#292524", fontSize: 23, fontWeight: 600 }}>Frontend · Backend · AI/ML</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 9, color: "#67615d", fontSize: 18 }}>
-            <div style={{ display: "flex", width: 8, height: 8, borderRadius: 99, background: "#c94c00" }} />
+            <div style={{ display: "flex", width: 8, height: 8, borderRadius: 99, background: "#FF6600" }} />
             기업이 공개한 원문으로 확인
           </div>
         </div>

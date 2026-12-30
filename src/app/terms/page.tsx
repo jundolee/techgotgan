@@ -119,7 +119,7 @@ export default function TermsPage() {
           서비스 이용 조건, 권리 침해 신고, 기타 문의 사항은 서비스 내 운영 문의 채널을 통해 접수할 수 있습니다.
           <p style={{ marginTop: 8 }}>
             문의 채널:{" "}
-            <Link href="/suggest" style={{ textDecoration: "underline", color: "var(--seed-color-fg-brand, #eb641c)" }}>
+            <Link href="/suggest" style={{ textDecoration: "underline", color: "var(--seed-color-fg-brand, var(--nb-accent-text))" }}>
               블로그 추천 및 서비스 의견 남기기
             </Link>
           </p>
