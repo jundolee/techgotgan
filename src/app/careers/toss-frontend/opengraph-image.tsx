@@ -30,7 +30,7 @@ export default function CareerGuideOpenGraphImage() {
                 height: 50,
                 padding: 10,
                 borderRadius: 14,
-                background: "#eb641c",
+                background: "#FF6600",
               }}
             >
               <div style={{ height: 5, borderRadius: 8, background: "#fff" }} />
@@ -49,9 +49,9 @@ export default function CareerGuideOpenGraphImage() {
                 width: 520,
                 alignItems: "center",
                 padding: "9px 16px",
-                border: "1px solid #fed7aa",
+                border: "1px solid #FFCBA8",
                 borderRadius: 999,
-                color: "#9a3412",
+                color: "#B54708",
                 background: "#fff",
                 fontSize: 20,
               }}

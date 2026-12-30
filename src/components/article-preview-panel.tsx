@@ -666,14 +666,14 @@ export function ArticlePreviewPanel({
 
               {/* 2. [최상위 계층] ✨ AI 엔지니어링 3-Box 브리핑 카드 */}
               {canViewSummary && (isLoadingSummary ? (
-                <section aria-labelledby="ai-summary-heading" aria-busy="true" style={{ borderRadius: 20, padding: "18px clamp(16px, 3vw, 22px)", background: "linear-gradient(180deg, #fffaf5 0%, #ffffff 100%)", border: "1px solid #fbd8bc" }}>
+                <section aria-labelledby="ai-summary-heading" aria-busy="true" style={{ borderRadius: 20, padding: "18px clamp(16px, 3vw, 22px)", background: "linear-gradient(180deg, var(--nb-accent-soft) 0%, #ffffff 100%)", border: "1px solid var(--nb-accent-border)" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 16 }}>
                     <span aria-hidden="true" style={{ fontSize: 16 }}>✨</span>
                     <Text as="h2" id="ai-summary-heading" textStyle="t5Bold" color="fg.neutral">AI 엔지니어링 브리핑</Text>
                   </div>
                   <div aria-hidden="true" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                    <div style={{ width: "88%", height: 22, borderRadius: 6, background: "#ffedd5", animation: "skeleton-pulse 1.4s ease-in-out infinite" }} />
-                    <div style={{ height: 68, borderRadius: 14, background: "#fff8f8", border: "1px solid #fed7d7", animation: "skeleton-pulse 1.4s ease-in-out infinite" }} />
+                    <div style={{ width: "88%", height: 22, borderRadius: 6, background: "var(--nb-accent-soft)", animation: "skeleton-pulse 1.4s ease-in-out infinite" }} />
+                    <div style={{ height: 68, borderRadius: 14, background: "var(--nb-accent-soft)", border: "1px solid var(--nb-accent-border)", animation: "skeleton-pulse 1.4s ease-in-out infinite" }} />
                     <div style={{ height: 68, borderRadius: 14, background: "#f0f9ff", border: "1px solid #bae6fd", animation: "skeleton-pulse 1.4s ease-in-out infinite" }} />
                     <div style={{ height: 68, borderRadius: 14, background: "#fefce8", border: "1px solid #fef08a", animation: "skeleton-pulse 1.4s ease-in-out infinite" }} />
                   </div>
@@ -684,9 +684,9 @@ export function ArticlePreviewPanel({
                   style={{
                     borderRadius: 20,
                     padding: "18px clamp(16px, 3vw, 22px)",
-                    background: "linear-gradient(180deg, #fffaf5 0%, #ffffff 100%)",
-                    border: "1px solid #fbd8bc",
-                    boxShadow: "0 2px 10px rgba(235, 100, 28, 0.04)",
+                    background: "linear-gradient(180deg, var(--nb-accent-soft) 0%, #ffffff 100%)",
+                    border: "1px solid var(--nb-accent-border)",
+                    boxShadow: "0 2px 10px rgba(255, 102, 0, 0.04)",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
@@ -701,7 +701,7 @@ export function ArticlePreviewPanel({
                   {/* 리드 결론문 */}
                   <div
                     style={{
-                      borderLeft: "3px solid var(--seed-color-bg-brand-solid, #eb641c)",
+                      borderLeft: "3px solid var(--seed-color-bg-brand-solid, var(--nb-accent))",
                       paddingLeft: 14,
                       marginBottom: 12,
                     }}
@@ -716,7 +716,7 @@ export function ArticlePreviewPanel({
                         icon: "📌",
                         label: `핵심 ${index + 1}`,
                         bg: "#ffffff",
-                        border: "#fed7aa",
+                        border: "var(--nb-accent-border)",
                         tagColor: "var(--seed-color-fg-brand)",
                       };
 

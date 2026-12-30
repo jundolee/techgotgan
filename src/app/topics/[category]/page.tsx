@@ -164,12 +164,12 @@ export default async function TopicPage({ params }: TopicPageProps) {
       {hub.category === "frontend" && (
         <aside
           aria-label="프론트엔드 지원 준비 자료"
-          style={{ display: "grid", gap: 8, padding: 18, border: "1px solid #fed7aa", borderRadius: 12, background: "#fffaf5" }}
+          style={{ display: "grid", gap: 8, padding: 18, border: "1px solid var(--nb-accent-border)", borderRadius: 12, background: "var(--nb-accent-soft)" }}
         >
           <Text as="p" textStyle="t3Regular" color="fg.neutral">
             토스 프론트엔드 지원을 준비한다면, 공개 기술 글 세 편과 생각해볼 질문을 모은 읽기 가이드를 살펴보세요.
           </Text>
-          <Link href="/careers/toss-frontend" style={{ color: "#9a3412", fontWeight: 700, textDecoration: "underline" }}>
+          <Link href="/careers/toss-frontend" style={{ color: "var(--nb-accent-text)", fontWeight: 700, textDecoration: "underline" }}>
             토스 프론트엔드 지원 전 읽을 글 보기 →
           </Link>
         </aside>
@@ -178,7 +178,7 @@ export default async function TopicPage({ params }: TopicPageProps) {
       {(hub.category === "ai_ml" || hub.category === "backend") && (
         <aside
           aria-label="제품 사례 검색 안내"
-          style={{ display: "grid", gap: 8, padding: 18, border: "1px solid #fed7aa", borderRadius: 12, background: "#fffaf5" }}
+          style={{ display: "grid", gap: 8, padding: 18, border: "1px solid var(--nb-accent-border)", borderRadius: 12, background: "var(--nb-accent-soft)" }}
         >
           <Text as="p" textStyle="t3Regular" color="fg.neutral">
             추천·검색·결제처럼 제품 문제와 맞닿은 기술 사례가 필요하다면, 기획자·개발자별 검색 경로를 확인해 보세요.
@@ -186,7 +186,7 @@ export default async function TopicPage({ params }: TopicPageProps) {
           <AudienceLandingActionLink
             href="/for-product-teams"
             action="topic_hub_landing"
-            style={{ display: "inline-flex", alignItems: "center", minHeight: 40, color: "#9a3412", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 4 }}
+            style={{ display: "inline-flex", alignItems: "center", minHeight: 40, color: "var(--nb-accent-text)", fontWeight: 700, textDecoration: "underline", textUnderlineOffset: 4 }}
           >
             제품 사례 검색 방법 보기 →
           </AudienceLandingActionLink>

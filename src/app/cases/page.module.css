@@ -24,7 +24,7 @@
 }
 
 .eyebrow {
-  color: #9a3412;
+  color: var(--nb-accent-text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -86,11 +86,11 @@
 
 .problemOptions a:hover {
   transform: translateY(-1px);
-  background: #fff3eb;
+  background: var(--nb-accent-soft);
 }
 
 .problemOptions a:focus-visible {
-  outline: 3px solid #f4a477;
+  outline: 3px solid var(--nb-focus-ring);
   outline-offset: 3px;
 }
 
@@ -113,7 +113,7 @@
 
 .caseCard:hover {
   transform: translateY(-2px);
-  border-color: #e9a47d;
+  border-color: var(--nb-accent-border);
 }
 
 .caseTopline {
@@ -125,7 +125,7 @@
 }
 
 .caseNumber {
-  color: #9a3412;
+  color: var(--nb-accent-text);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
@@ -133,8 +133,8 @@
 .caseCategory {
   padding: 4px 9px;
   border-radius: 999px;
-  background: #fff3eb;
-  color: #8a3a0c;
+  background: var(--nb-accent-soft);
+  color: var(--nb-accent-text);
   font-weight: 700;
 }
 
@@ -177,11 +177,11 @@
 }
 
 .caseSteps .result {
-  background: #fff4ec;
+  background: var(--nb-accent-soft);
 }
 
 .result dd {
-  color: #8a3a0c;
+  color: var(--nb-accent-text);
   font-size: 17px;
   font-weight: 700;
 }
@@ -232,11 +232,11 @@
 
 .promptShare button:hover {
   transform: translateY(-1px);
-  background: #fff7f1;
+  background: var(--nb-accent-soft);
 }
 
 .promptShare button:focus-visible {
-  outline: 3px solid #f4a477;
+  outline: 3px solid var(--nb-focus-ring);
   outline-offset: 3px;
 }
 
@@ -255,7 +255,7 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
-  color: #8a3a0c;
+  color: var(--nb-accent-text);
   font-size: 15px;
   font-weight: 700;
   transition: background-color 0.15s ease, transform 0.15s ease;
@@ -264,12 +264,12 @@
 .caseLink:hover,
 .moreLink:hover {
   transform: translateY(-1px);
-  background: #fff3eb;
+  background: var(--nb-accent-soft);
 }
 
 .caseLink:focus-visible,
 .moreLink:focus-visible {
-  outline: 3px solid #f4a477;
+  outline: 3px solid var(--nb-focus-ring);
   outline-offset: 3px;
 }
 
